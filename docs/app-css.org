@@ -1,0 +1,39 @@
+#+TITLE: src/app.css
+
+This file owns the explanation of =src/app.css=. Concrete styling rules live in
+[[file:styling.org][Styling]], and surface principles live in [[file:../DESIGN.org][DESIGN.org]].
+
+=src/app.css= is the global stylesheet: the part of the visual system every page
+shares.
+
+* What It Covers
+
+- Defines design tokens.
+- Defines theme and accent variables.
+- Sets base document styles.
+- Holds shared layout primitives used by several pages.
+- Styles generated article HTML and highlighted code.
+
+* Scope
+
+A reusable component or a page keeps the CSS only it uses in its own =<style>=
+block (see [[file:styling.org][Styling]]); a moved class must not be styled from
+this file again. What stays:
+
+- tokens (with =:root.has-totop=, the slot the back-to-top button takes, and
+  =:root[data-gear="away"]=, the slot the settings gear frees while it steps
+  away on scroll), the
+  touch reset, the global focus rules, =::selection=, =.sr-only= and the page
+  entrance (=.page-anim=);
+- the =@font-face= rules, the static print faces of the resume included;
+- the print rules: the hiding of the elements =src/app.html= renders
+  (=.bg-grid=, =.cursor-dot=) and of everything outside =main=, and the static
+  mono face for headings, except inside an element with
+  =data-print-headings="own"= (the resume sheet, the ATS document);
+- the root layout's own rules (=.app=, =.skip-link=), which every page loads
+  anyway;
+- generated article HTML (=.prose=, code blocks and highlighting);
+- rules several pages share: the project cards of the home and work pages, the
+  service cards, the timeline of the now and services pages, the =.uses-box=
+  panels, =.blog-index= and =.bf-empty= of the blog and work lists, and the
+  layout primitives (=.section=, =.row=, =.col=, grids).

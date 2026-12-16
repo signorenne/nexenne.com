@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+
+# Yarn (Berry / 4.x) — keep .yarn/releases checked in, ignore caches
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# SvelteKit / build output
+.svelte-kit/
+build/
+dist/
+.vite/
+
+# Local AI assistant state
+.codex/
+.claude/
+.cursor/
+.gemini/
+.copilot/
+.continue/
+.windsurf/
+.aider*
+AGENTS.local.md
+.private/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor / IDE local state
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+.cache/
+
+# Local design exports
+design.tar.gz
+design_extracted/

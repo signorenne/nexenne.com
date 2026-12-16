@@ -1,0 +1,160 @@
+#+TITLE: Routes
+
+This file owns routing rules and URL shape. File placement rules live in
+[[file:file-system.org][File system layout]].
+
+SvelteKit maps =src/routes/= directly to URLs. If a page exists on the site,
+there is almost always a folder for it here.
+
+The site is bilingual: English lives at the root and Italian under =/it/=. To
+make that work, every page lives inside an optional language group folder,
+=src/routes/[[lang=lang]]/=. The matcher =lang= in =src/params.ts= matches only =it=,
+so =/about/= is English and =/it/about/= is Italian. See
+[[file:features-and-integrations.org][Features, services & integrations]] for the
+full routing picture, and always build internal links through =src/lib/paths.ts=.
+
+* Global Route Files (root level)
+
+- =+layout.ts= sets prerendering and trailing slashes, and its =load= loads
+  the page's language (=loadLang=) before render.
+- =+layout.svelte= is the shared shell: nav, side map, footer, tools, the
+  language store, the in-page search highlight and the head metadata, which
+  for post and case pages comes from their own load (=post=, =caseStudy=,
+  typed in =App.PageData=). There is no root =+layout.server.ts=: a page
+  whose chain has no server load has no =__data.json=.
+- =+error.svelte= is the route error page: =StatusPage.svelte= with the
+  error's status, the same page the not-found route renders.
+- =hooks.server.ts= (in =src/=, not =routes/=) stamps the html lang attribute
+  during prerender.
+- =hooks.ts= (in =src/=) holds the universal =transport= that keeps article
+  HTML out of the hydration data; see
+  [[file:content-pipeline.org][Content pipeline]], Article Bodies.
+
+* Pages (inside =[[lang=lang]]/=)
+
+- =+page.svelte= home
+- =about/+page.svelte= about
+- =services/+page.svelte= services
+- =contact/+page.svelte= contact (Web3Forms form)
+- =uses/+page.svelte= tools and stack
+- =now/+page.svelte= current work; its date is =SITE.nowUpdated= in
+  =src/lib/data.ts=, edited by hand with the page's copy
+- =resume/+page.svelte= resume
+- =resume/ats/+page.svelte= the same resume rendered for applicant tracking
+  systems: one column, plain text, no photo, no chips, conventional section
+  headings. It reads the same content files as the styled page, so the two can
+  never drift; like it, it shows the email, phone and date of birth only after
+  the visitor's first interaction (=src/lib/stores/contact.ts=). The route is
+  =noindex=, absent from navigation, search, and the sitemap, and reachable only
+  from a button on =/resume/=. Because the layout
+  derives its section from the first path segment, it inherits the resume title
+  and social metadata without a =SECTION_KEY= entry of its own
+- =brand/+page.svelte= brand asset library for print, channel, developer, and
+  social graphics. The presets live in =src/lib/brand/banners.ts=: each one
+  declares its canvas, the safe area that stays clear of the platform's own
+  chrome and crops, whether the mascot sits beside the motto, above it, or alone
+  (an avatar is read at 20px, where wording is a smudge), and for the profile
+  covers whether the lockup anchors to the safe area's left edge instead of
+  centring in it (the avatar is an obstacle there, not a margin).
+  Adding a channel is one preset plus its label, group, and note keys in both
+  languages; the layout maths and the containment tests come for free. All of it
+  measures the mascot's drawn outline, never the square box around it, which is
+  a third wider than the drawing
+- =card/+page.svelte= compatibility entry that renders the brand assets but is
+  marked =noindex= and omitted from navigation, search, and the sitemap
+- =terminal/+page.svelte= browser-local virtual shell, navigation tool, and
+  playful easter egg route. =src/lib/terminal.ts= holds the command registry,
+  which is the single source of truth: tab completion, the generated =help=
+  index, the =usage:= lines, =ls=, and the =open= targets all read from it, so a
+  new command is one registry entry plus its =terminal.cmd.*= description key in
+  both languages. Commands marked =hidden= still run but stay out of =help= and
+  completion, and their strings are excluded from the search index (see below).
+  =+page.server.ts= feeds it the site index, so =ls=, =cd=, =find=, =cat= and
+  =open= work over the real posts and projects rather than a fixed list: the
+  tree is one level deep (=work/= and =blog/=), and the prompt shows where the
+  visitor is
+- =colophon/+page.svelte= site colophon
+
+The =404/+page.svelte= not-found page stays at the root, because it is a single
+page shared by both languages. Nothing links to it, the command palette
+included, and neither it nor an error page carries language alternates.
+
+* Content Routes (inside =[[lang=lang]]/=)
+
+- =blog/+page.svelte= and =blog/+page.server.ts= blog index and its list data
+- =blog/[slug]/+page.svelte=, =+page.server.ts= and =+page.ts= one post, plus
+  its series, next and related posts; =blog/[slug]/body.json/+server.ts= its
+  HTML for a client navigation. A part of a series shows a box at the top of
+  the body (series name, "Part n of N", the parts in order, the current one
+  marked =aria-current="page"=), and its end card points to the next part,
+  headed "Next in this series". Every other end card shows the next older post
+  outside the post's series, so the last part does not point back into it, and
+  related reading leaves out the parts the box already lists. The box is built
+  from page data only: if it failed to hydrate, Svelte would render the page on
+  the client and fetch the body again ([[file:content-pipeline.org][Content pipeline]], Article Bodies).
+- =blog/tag/[tag]/+page.svelte= and =+page.server.ts= one page per tag, in
+  both languages (=/blog/tag/cpp/=, =/it/blog/tag/cpp/=): its posts, newest
+  first, from =getTagPages= in =src/lib/content/blog.server.ts=; the slug is
+  =tagSlug= in =src/lib/content/tags.ts= (C++ is =cpp=, GNU/Linux =gnu-linux=).
+  Every tag has a page, by the owner's choice of 2026-12-16. The tag chips under
+  an article and in the rows of a tag page link there; the blog index keeps its
+  in-place filter (=/blog/?tag=X=). Nothing links =/blog/tag/= itself: it would
+  match =blog/[slug]= and stop the prerender on a 404. The root layout knows the
+  route as =tag= (=derivePageRoute=), titles it "Articles on <tag>", builds its
+  description with =tagPageDescription= (the count, the tag and as many titles
+  as fit in 160 characters; =blog.server.test.ts= keeps every one between 50
+  and 160) and adds CollectionPage and BreadcrumbList JSON-LD. Tag pages stay out of the search palette: each lists articles the
+  index already holds.
+- =work/+page.svelte= and =work/+page.server.ts= work index and its list data
+- =work/[slug]/+page.svelte=, =+page.server.ts= and =+page.ts= one case study;
+  =work/[slug]/body.json/+server.ts= its HTML for a client navigation
+- =resume/+page.server.ts= loads the resume content
+- =resume/ats/+page.server.ts= loads the same content and lists both languages
+  in its =entries= generator, because nothing crawlable links to the page
+- =search.json/+server.ts= and =search-text.json/+server.ts= the command
+  palette's index and article texts in the URL's language, built by
+  =src/lib/content/search.server.ts=. A static page is indexed by i18n key
+  prefix; =exclude= drops prefixes that should not be searchable, such as
+  runtime output and answers meant to be discovered by using the page
+
+Each =[slug]= loader must emit both languages from its =entries= generator (one
+with =lang: ''= and one with =lang: 'it'=) so both URLs prerender.
+
+* Endpoints (root level, language independent)
+
+- =feed.xml/+server.ts= English RSS feed
+- =it/feed.xml/+server.ts= Italian RSS feed
+- =sitemap.xml/+server.ts= sitemap with hreflang alternates
+- =nicolo.vcf/+server.ts= the owner's vCard, built from =src/lib/contact.ts=;
+  the QR code on the printed card leads here, and no page links it
+- =directory.html/+server.ts= the harvester honeypot (see
+  [[file:features-and-integrations.org][features-and-integrations]], Contact
+  details and bots)
+
+The per-article Open Graph image is an endpoint in the language group:
+=[[lang=lang]]/og/[slug].png/+server.ts= renders =/og/<slug>.png= with the
+English title and =/it/og/<slug>.png= with the Italian one (=cardText= in
+=src/lib/og/text.server.ts=).
+
+* Adding A Page
+
+1. Create =src/routes/[[lang=lang]]/<name>/+page.svelte=.
+2. Add =+page.server.ts= only if the page needs server or build-time data.
+3. Add the route to =src/lib/data.ts= if it belongs in navigation.
+4. Add labels to =src/lib/i18n/en.ts= and =src/lib/i18n/it.ts= (the parity test
+   enforces this).
+5. Add the route to =SECTION_KEY= in =src/routes/+layout.svelte=. That map owns
+   the document title, =og:title=, and =twitter:title=; a route missing from it
+   silently falls back to the bare site name. Do not work around this with a
+   page-level =svelte:head= title, because that fixes only the =title= tag and
+   leaves the social metadata wrong. =documentTitleFor= in =src/lib/data.ts=
+   makes it "<page> · nexenne", the page first in its own case so a search
+   result shows the topic with its acronyms (the owner's choice of
+   2026-12-16); the home page's title is =title.home=, the owner's name and
+   role; the resume pages are "Nicolò Plebani · <page>", so a saved PDF is named
+   after him.
+6. Register the page in =src/lib/content/search.server.ts= and
+   =src/routes/sitemap.xml/+server.ts= unless it is deliberately unlisted, and
+   say why in the entry when it is.
+7. Use =lpath=, =lhref=, or =lgoto= from =src/lib/paths.ts= for every internal
+   link, never a hand-written path.

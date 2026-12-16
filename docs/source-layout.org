@@ -1,0 +1,31 @@
+#+TITLE: src Layout
+
+This is the short map of =src/=. The owner for file placement decisions is
+[[file:file-system.org][File system layout]].
+
+=src/= is the app. Content lives next to it in =content/=, but this is where
+SvelteKit starts.
+
+* Root Files
+
+- =app.html= outer document shell.
+- =app.css= global styling.
+- =app.d.ts= ambient TypeScript declarations.
+
+* lib
+
+=src/lib/= is shared code. Import it with =#lib/...= and the file extension.
+
+- =components/= reusable Svelte components.
+- =content/= server-only content loading and parsing.
+- =stores/= client-side stores.
+- =data.ts= static site data.
+- =i18n.ts= the language store and helpers; =i18n/= the labels of each
+  language.
+- =tweaks.ts= visual preference state.
+
+* routes
+
+=src/routes/= is the router. Folders become URL segments. =+page.svelte=
+renders a page, =+page.server.ts= loads data for it, and =+layout.svelte= wraps
+child routes.

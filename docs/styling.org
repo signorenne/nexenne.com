@@ -1,0 +1,64 @@
+#+TITLE: Styling
+
+This file owns concrete CSS mechanics. Surface principles live in
+[[file:../DESIGN.org][DESIGN.org]].
+
+Tokens, themes, base element styles, generated article HTML (prose and code)
+and shared layout primitives live in =src/app.css=. A reusable component or a
+page keeps the CSS that only it uses in its own =<style>= block, next to its
+markup, so each page loads only the styles it needs and a component moves
+with its look.
+
+* System
+
+- Plain CSS
+- CSS custom properties for tokens
+- Theme classes and attributes on =html=
+- Component class names used by Svelte markup
+
+* Main Controls
+
+- =data-theme= switches light/dark/system output.
+- =accent-<name>= changes accent color variables.
+- =font-<name>= changes font pairing.
+- =data-density= changes spacing density.
+- =motion-off= disables motion-heavy effects.
+
+The early script in =src/app.html= applies these before Svelte mounts, so the
+first paint already has the right look.
+
+* Where To Edit
+
+- Tokens and theme variables: near the top of =src/app.css=
+- Base element styles, shared layout primitives used by several pages
+  (=.section=, =.row=, shared grids) and theme hooks: =src/app.css=
+- Generated article HTML: prose and code sections in =src/app.css=
+- A reusable component's visuals: the =<style>= block of its file in
+  =src/lib/components/=
+- A page's own visuals: the =<style>= block of its route file; selectors
+  that reach markup the page does not render itself ({@html} output, child
+  components) go inside =:global(...)=
+- A component is not styled from outside: a page that needs a different
+  look passes a prop or variant the component defines
+
+The components' and the pages' own rules have moved out of =src/app.css=;
+[[file:app-css.org][src/app.css]] lists what stays there.
+=src/lib/components/owned-styles.test.ts= lists the classes each component and
+page owns and fails when a rule outside the owner names one of them or another
+file writes one.
+
+* Conventions
+
+- Prefer existing variables over raw colors.
+- Keep new class names specific and readable.
+- Check mobile and desktop after layout changes.
+- Comment only when the reason is not obvious from the selector or token.
+- In a component, a hook set on =html= or =body= by shared code (=.motion-off=,
+  =[data-theme]=, =:root[data-mod]=) and an element the component's script
+  creates go inside =:global(...)=; Svelte drops a scoped selector that
+  matches nothing in the markup, and =yarn lint= reports it.
+- A scoped rule beats the global touch reset of =src/app.css=
+  (=@media (hover: none) { [data-hover]:hover { transform: none } }=), so a
+  component whose rules move a =data-hover= control repeats that reset in its
+  own block, where the global one would stand in source order (=Nav=,
+  =SideMap=, =Tweaks=, =ArticleNav=).

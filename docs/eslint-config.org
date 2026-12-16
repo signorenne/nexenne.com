@@ -1,0 +1,43 @@
+#+TITLE: eslint.config.js
+
+This file owns the explanation of ESLint configuration. Code rules live in
+[[file:../AGENTS.md][AGENTS.md]] and [[file:../STYLE_GUIDE.org][STYLE_GUIDE.org]].
+
+=eslint.config.js= is the lint ruleset.
+
+It uses ESLint's flat config format and covers JavaScript, TypeScript, and
+Svelte files.
+
+* Main Blocks
+
+- JavaScript recommended rules.
+- TypeScript parser and TypeScript recommended rules.
+- Svelte recommended config of eslint-plugin-svelte 3: a list of flat configs
+  that adds the plugin, the Svelte parser and its processor, spread into the
+  array (the plugin no longer exposes a =rules= object to spread).
+- Svelte parser options: TypeScript inside components and runes mode, matching
+  the forced runes mode in =vite.config.ts=.
+- Type information (=projectService=) for =src/=, which
+  =svelte/no-navigation-without-resolve= needs to accept the link helpers.
+  It makes =yarn lint= slower (about 47 s instead of 30 s).
+- Prettier compatibility.
+- Ignores for generated folders, static assets, and authored content.
+
+* Local Choices
+
+- Unused variables warn instead of failing. Prefix with =_= for intentionally
+  unused names.
+- Empty =catch= blocks are allowed.
+- =svelte/no-at-html-tags= is disabled because article HTML is rendered from
+  trusted local content.
+- =svelte/valid-compile= stays on, so a Svelte compiler warning fails lint
+  (=svelte-check= reports warnings without failing). =no-self-assign= stays on
+  in components: the plugin turns it off for Svelte 4's assignment
+  reactivity, which runes mode does not use.
+- =svelte/no-navigation-without-resolve= fails a link or =goto()= whose value
+  does not come from =resolve()=. =lpath= and =mirrorPath= in
+  =src/lib/paths.ts= return the =ResolvedPathname= type, so links built through
+  the helpers pass and a hand-built internal path fails. A value that is
+  rightly not a resolved path (a fragment, the current URL with a new query,
+  an external URL from data) gets a one-line
+  =eslint-disable-next-line ... -- <reason>=.

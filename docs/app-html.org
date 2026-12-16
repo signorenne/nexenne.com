@@ -1,0 +1,34 @@
+#+TITLE: src/app.html
+
+This file owns the explanation of the SvelteKit document shell and first-paint
+preference script. Styling mechanics live in [[file:styling.org][Styling]].
+
+=src/app.html= is the document shell SvelteKit renders into.
+
+* What Lives Here
+
+- Defines the document structure.
+- Loads the favicon.
+- Sets viewport metadata.
+- Preconnects and loads fonts.
+- Exposes the SvelteKit head and body placeholders.
+
+* Boot Tweaks
+
+The inline script reads stored visual preferences before Svelte starts. Without
+it, the page can briefly paint with the wrong theme, accent, font, density, or
+motion setting.
+
+It also sets =data-mod= on the root (=cmd= on Apple systems, =ctrl= elsewhere)
+with the same rule as =modKeyFor= in =src/lib/stores/platform.ts=. The
+=ModKey.svelte= component renders both labels and hides, in its own styles, the
+one that does not fit, so a shortcut chip shows the right key from the first paint
+and does not change width after hydration. A test in
+=src/lib/stores/platform.test.ts= runs this script and the =modKey= store on
+the same platforms and fails when they pick different keys, the order of the
+platform sources included.
+
+* SvelteKit Placeholders
+
+- =%sveltekit.head%= is where route head tags go.
+- =%sveltekit.body%= is where the app goes.
