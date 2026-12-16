@@ -1,0 +1,322 @@
+#+TITLE: Content Pipeline
+
+This file owns authored content loading and parsing. File placement rules live
+in [[file:file-system.org][File system layout]].
+
+The writing lives outside the app. The app reads it at build time and turns it
+into static pages.
+
+* Source Folders
+
+- =content/blog/= blog posts in Markdown or Org mode
+- =content/work/= work case studies in Markdown or Org mode
+- =content/resume/= resume source content
+
+* Blog And Work Loaders
+
+=src/lib/content/blog.server.ts= and =src/lib/content/work.server.ts= use
+=import.meta.glob= with =eager: true= to load content at build time.
+
+Each file is:
+
+1. Parsed by =parseByPath=.
+2. Validated with a Zod schema.
+3. Grouped by slug into a bilingual bundle. A bundle holds a =byLang= map (the
+   English and Italian versions) and a =source= fallback, so a page can show the
+   requested language and fall back when a translation is missing.
+4. Returned to route loaders as full content or as lighter metadata.
+
+Two authoring rules keep the rendered pages accessible, and
+=parser.server.test.ts= guards both:
+
+- The route renders the title as the page's only h1, so sections start at level
+  two: =**= in Org, =##= in Markdown.
+- An Org image link has no place for alt text, so the parser gives an image
+  that stands alone in its paragraph the caption that follows it: the next
+  paragraph, when it is nothing but italics. Every other Org image gets an
+  empty alt.
+
+Naming in blog and work frontmatter, as the owner settled on 2026-11-28:
+English titles are in sentence case (the Italian ones already are); a post
+carries the same tags, by their English names, in both languages; slugs never
+change once published, because a static host cannot redirect the old URL; the
+read time is each language's own.
+
+Client work in =content/work/= stays with what the companies publish: the
+product, the owner's role and the validation work, never the internal design,
+protocol or mechanism of a client product, and no product status or start date
+in the header.
+
+Work bundles are sorted newest first using =src/lib/content/recency.ts=, which
+turns a free-text date into a sortable number. Case studies of the same date
+follow the optional =order= number in their frontmatter, lower first, then the
+slug; a client case study carries the latest year of the work, or the month of
+a public launch, so =order= is what places most of them.
+Drafts show in development and are skipped in production.
+
+* Article Bodies
+
+A post's or case study's HTML reaches the browser once: in the prerendered page
+on a full load, in its body file on a client navigation.
+
+- The page's server load returns the entry without =html= (=post=,
+  =caseStudy=) and the HTML as =body: new ServerHtml(html)=
+  (=src/lib/content/article-body.ts=). The universal hook =transport= in
+  =src/hooks.ts= encodes a =ServerHtml= as an empty marker and decodes it as
+  =ServerHtml(null)=. SvelteKit serializes only server-load output, through
+  that hook, for the page's hydration data and for its =__data.json= alike,
+  while the server render gets the original object: the HTML is rendered into
+  the page and written into neither.
+- =[[lang=lang]]/blog/[slug]/body.json= and =[[lang=lang]]/work/[slug]/body.json=
+  are prerendered for both languages of every article and hold ={ html }=.
+- The route's universal =+page.ts= returns the server fields with =html= in
+  place of =body=: the server's HTML during the server render, =PENDING=
+  during hydration, and after hydration the body file, fetched with the load's
+  =fetch=. "After hydration" is a flag the root layout's onMount sets
+  (=markHydrated=). A client navigation to an article therefore makes two
+  requests in a row (=__data.json=, then =body.json=); hovering a link
+  preloads both.
+- Hydration keeps the prerendered body because Svelte claims the nodes of an
+  ={@html}= block without repairing them when its client value differs. That
+  value must not be empty: an empty client value skips the block's nodes and
+  misaligns the rest of the hydration. =PENDING= is an inert
+  =<template data-article-pending>=, and the tag carries =svelte-ignore
+  hydration_html_changed= so development builds do not warn on every article.
+- If hydration fails anywhere, or a development hot update remounts the page,
+  Svelte renders from client data and =PENDING= lands in the page.
+  =recoverBody=, an action on =.prose=, finds it, sets the flag and
+  invalidates =article:body=, and the load fetches the body file.
+- The body stays a direct child of =.prose=, with no wrapper: =app.css= styles
+  =.prose > p= and its siblings.
+
+* Resume Loader
+
+=src/lib/content/resume.server.ts= reads =content/resume/resume.md= (Italian) and
+=content/resume/resume.en.md= (English). Both files are required, and their
+frontmatter carries the whole document: the data (contact, experience, projects,
+skills, education, languages, awards, writing) and the section headings that
+render it. The contact block holds the website, GitHub and location only: the
+owner's email, phone and date of birth live encoded in =src/lib/contact.ts=, so no
+content file, page source or load output carries them, and the resume pages show
+them after the visitor's first interaction (=src/lib/stores/contact.ts=).
+
+Headings live under =labels=, co-located with the content so one file holds a
+complete resume in one language. Every label is required, so a missing one fails
+the build rather than rendering an empty heading.
+
+=labels.ats= is the separate heading set for =/resume/ats/=, the parser-friendly
+variant described in [[file:routes.org][Routes]]. Applicant tracking systems map
+a section by the wording of its title, so that set stays on the conventional
+names (Work Experience, Skills, Education) even when the styled page prefers a
+warmer voice. =resume.server.test.ts= pins that wording and checks the two
+languages declare the same keys.
+
+Both pages read the same parsed object. Write resume content once, in the
+frontmatter, and it reaches the styled sheet and the ATS variant together.
+
+The styled sheet prints on one A4 page, so it shows a subset of that content and
+the ATS variant shows all of it:
+
+- =brief: true= on an experience entry puts it on the sheet as one line under
+  =labels.earlier=: role, company and dates. The ATS variant still renders its
+  headline, points and tags.
+- A skill group's =items= are the tags on the sheet, written as grouped
+  capabilities (for example =USB HID / CDC (TinyUSB)=). =more= holds real
+  skills that only the ATS variant and the search index list, never a repeat of
+  a grouped tag. A group with no =items= stays off the sheet.
+- A skill is a capability someone hires for. File formats (DBC), single
+  libraries (fmt, spdlog), plumbing (package management) and adjectives
+  (pragmatism) do not belong in either list; =resume.server.test.ts= pins the
+  ones the owner removed.
+- =awards= render only on the ATS variant; the sheet gives that space to the
+  technical writing line.
+- =writing= is the technical writing line, in the sheet's main column after the
+  projects and on the ATS variant. =body= holds exactly one ={count}= (the
+  schema rejects anything else), which both pages fill with the number of
+  published posts from their own load (=postsTotal=, drafts excluded in
+  production), so
+  adding a post updates the resume without a content edit. =link= is the blog
+  address without the scheme.
+
+=resume.server.test.ts= keeps both languages inside the one-page budget: at most
+4 bullets per full entry, 1 per project, 160 characters per bullet, 6 sheet
+skill groups, 42 sheet tags,
+700 characters of tag text, and a character limit on the main-column text
+(profile, full entries, projects, writing). The
+limits come from content seen printing on one page with room to spare. Past
+them, trim the text, or print both languages, confirm one page, and raise the
+limit in the same commit. The two languages must agree on which entries are
+brief and on how many items and =more= entries each group has.
+
+The one-page print is the acceptance test, not the character counts: after any
+content or sheet change, print both languages, confirm one page each, and keep
+at least 6 mm free under the longer column. The mascot stays the last element
+of the sheet.
+
+Resume text follows the owner's writing rules:
+
+- A bullet says what the work brought, result first and then how. It opens with
+  a verb or the product it concerns and never ends on a line of one word.
+- A claim is never stronger than its source (the owner's own words, then the
+  case studies in =content/work/=), and a number appears only where a source
+  states it.
+- Product status words stay out (sold out, pre-order, on sale, co-developed,
+  and their Italian forms); =resume.server.test.ts= pins the list.
+- Client bullets state results and public facts, not the unpublished mechanism
+  behind them (a protocol, an internal module, an LED layer system);
+  =resume.server.test.ts= pins the words the owner removed.
+- English and Italian say the same thing, entry by entry.
+- A brief entry's headline shows only on the ATS variant, so it describes the
+  role and does not repeat the bullets under it.
+
+* Covers
+
+A blog post declares =image= and a case study declares =cover=. Both are
+root-relative paths under =static/=, and both routes prefix the SvelteKit base
+path when rendering, so never write the base path into the content.
+
+- The work index card and the case-study header are both built around the cover.
+  =src/lib/content/work.server.test.ts= fails when a project has none, when the
+  two translations disagree, or when the path does not resolve to a real file.
+- Keep both language versions of a project on the same image. It is the same
+  work, and a language switch that changes the picture reads as a different page.
+- Product photography lives at =static/work/<slug>/product.webp=. When a project
+  has none, point =cover= at the most representative asset it does have, such as
+  a screenshot or an architecture diagram.
+- In Org files the keyword is =#+COVER:=, matching the other frontmatter
+  keywords in that format.
+- =cover_fit= chooses how the image fills its frame, and defaults to =cover=.
+  The narrowest frame a cover is drawn in is the index card, at roughly 3:1, so
+  landscape photography crops well but anything portrait, square, or vector does
+  not: a 1080x2280 screenshot cropped to that frame shows 16% of itself. Set
+  =cover_fit: contain= for those and the image is matted on the project's accent
+  instead. The test reads the real pixel dimensions and fails on a cover that
+  would be cropped to a sliver, so this is enforced rather than remembered.
+
+* Images
+
+Every image that content shows or links is a file under =static/=, in WebP or
+SVG, of at most 400,000 bytes and at most 2000 px wide. This holds for covers,
+the resume photo and the images inside articles, in both languages.
+
+=src/lib/content/images.test.ts= fails on a local image in another format, on
+one above 400,000 bytes and on a path that is not a file. It reads what the
+pages emit: each post's =image=, each project's =cover=, the resume =photo=,
+and the images and image links of the rendered articles. The width is not
+tested.
+
+Convert a photograph, a screenshot or a diagram once, by hand, and commit only
+the result:
+
+#+begin_src sh
+magick in.jpg -auto-orient -strip -resize '2000x>' -quality 75 -define webp:method=6 out.webp
+magick in.png -strip -resize '2000x>' -define webp:lossless=true -define webp:method=6 out.webp
+#+end_src
+
+- Use the second, lossless form for screenshots and diagrams. When its file is
+  above the limit, use the first form on that source.
+- When a lossy file is above the limit, lower =-quality= in steps of 5 until it
+  fits.
+- =-strip= removes the camera and location data and the colour profile. A source
+  whose profile is not sRGB (=magick identify -verbose= prints it) needs
+  =-profile <an sRGB profile file>= before =-strip=, or its colours shift.
+- Changing the extension of a published image changes its URL, and a static
+  host cannot redirect the old one: a feed reader that stored the article keeps
+  the old address.
+
+The pages state the width and height of every image, so the layout does not
+move while images load. =imageSize()= in
+=src/lib/content/image-size.server.ts= reads them from the file at build time:
+the blog, work and resume loaders use it for covers and the photo, whose paths
+the frontmatter writes as the file is named, and the parser for the images
+inside articles, whose addresses it writes percent-encoded (a space, a non-ASCII
+letter, a =%=) and reads back before asking. An image it cannot read (another format,
+a missing file, an address on another host, an SVG whose root states no width
+or height) renders without a size. The article cover is the one image loaded
+with high priority; the list images load lazily.
+
+Inside an article an image has a 1 px frame around it. Its size attributes are
+the size of the picture, not of the frame, so the =.prose img= rule in
+=src/app.css= uses =box-sizing: content-box= and takes the frame off its
+=max-width=; with the site's default =border-box= a 340 px image would be drawn
+338 px wide.
+
+* Spotlight
+
+The home page shows curated projects, not simply the most recent ones. A case
+study opts in with =spotlight: true= (=#\+SPOTLIGHT:= in Org), and
+=getSpotlightWorkMeta= returns them newest first. With nothing flagged it falls
+back to recent work, so the section is never empty because frontmatter is
+missing.
+
+=feature: true= draws a project as a large card in both grids. Keep it to a few:
+the shape only reads as emphasis while most cards are the regular size.
+
+Flag both language versions of a project together. Card size follows these flags
+rather than a grid position, because the order is newest-first and shifts as work
+is published; an earlier version keyed the large cards to nth-child and handed
+the big slot to whichever project drifted into it.
+
+* Code Snippets
+
+Snippets inside articles should read like the library they describe, so the C and
+C++ blocks follow the nexenne C++ style rather than however they were pasted in.
+That style is =scripts/nexenne.clang-format=, the same clang-format config the
+library uses.
+
+Prettier does not reach inside a Markdown fence or an Org src block, so the
+snippets are formatted separately:
+
+#+begin_src sh
+node scripts/format-snippets.mjs          # report drift, non-zero exit
+node scripts/format-snippets.mjs --write  # reformat in place
+#+end_src
+
+It needs =clang-format= on PATH. The visible effects are two-space indentation,
+attached braces, east const (=int const=), pointers binding left (=int* p=), and
+a 100 column limit, so a block written in another house style changes noticeably.
+The same style is applied to C blocks, which keeps one voice across the articles
+even though the library itself is C++.
+
+* Parser
+
+=src/lib/content/parser.server.ts= handles both formats:
+
+- Markdown: =gray-matter=, =remark-parse=, =remark-gfm=, =remark-rehype=
+- Org: =uniorg-parse= and =uniorg-rehype=
+- Code highlighting: =rehype-highlight=
+- HTML output: =rehype-stringify=
+
+It also builds the table of contents from headings, adds code-line wrappers,
+gives local images their width and height (see Images above), and fixes
+internal links/images when a =BASE_PATH= is used.
+
+* PlantUML Diagrams
+
+Architecture, state, activity, class, and sequence diagrams use PlantUML rather
+than text-based ASCII art.
+
+- Keep the editable =.puml= source beside its rendered =.svg=.
+- Blog diagram pairs live under =static/blog/images/<slug>/=.
+- Work case-study diagram pairs live under
+  =static/work/<slug>/diagrams/=.
+- Reference the =.svg= from authored content. Do not reference the =.puml=
+  directly.
+- Follow each diagram with a short, visible caption that explains the
+  relationship or behavior it shows. Keep accessibility text on Markdown
+  images as well.
+- Use PlantUML's default visual style unless a documented design requirement
+  calls for a different theme.
+- Reuse one diagram asset from both language versions when the diagram has
+  shared labels and meaning.
+
+Generate or refresh an SVG with:
+
+#+begin_src sh
+plantuml -charset UTF-8 -checkonly path/to/diagram.puml
+plantuml -charset UTF-8 -tsvg path/to/diagram.puml
+#+end_src
+
+Both commands must succeed before the content build. Commit the source and the
+rendered SVG together because the static site does not generate PlantUML during
+the SvelteKit build.

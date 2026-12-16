@@ -1,0 +1,26 @@
+#+TITLE: vite.config.ts
+
+This file owns the explanation of Vite configuration. Vite is the dev server and
+bundler. SvelteKit owns most app behavior, but this file also injects
+build-time version metadata used by =src/lib/data.ts=.
+
+* Current Config
+
+=plugins: [sveltekit({...})]= connects Vite to SvelteKit and carries the
+SvelteKit options ([[file:svelte-config.org][SvelteKit options]]). The =define= block exposes:
+
+- =__APP_VERSION__= from =PUBLIC_APP_VERSION=, =APP_VERSION=, the latest git tag,
+  or =v0.0.0=.
+- =__GIT_COMMIT_HASH__= from =git rev-parse --short HEAD=.
+- =__GIT_COMMIT_DATE__= from the last commit date as =YYYY-MM-DD=.
+- =__BASE_PATH__=, the configured base path, the same value as =paths.base=.
+
+These constants are declared in =src/app.d.ts=; the version ones are read
+through =src/lib/data.ts= for footer/status metadata, the base path through
+=src/lib/base-path.ts=.
+
+* Why Git History Matters
+
+CI checks out full history in the workflows so =git describe --tags --abbrev=0=
+can find the latest release tag. If git metadata is unavailable, the build still
+succeeds with the =v0.0.0= fallback and empty commit fields.

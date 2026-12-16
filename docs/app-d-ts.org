@@ -1,0 +1,19 @@
+#+TITLE: src/app.d.ts
+
+This file owns the explanation of ambient TypeScript declarations. Build-time
+metadata sources are documented in [[file:vite-config.org][vite-config.org]].
+
+=src/app.d.ts= is for ambient TypeScript declarations.
+
+SvelteKit reads this file for app-level types. The project specific types are
+=App.PageData= and =window.__nexenneBootTweaks=, which is created by the early
+script in =src/app.html=.
+
+* App Namespace
+
+=App.PageData= declares the two optional keys the root layout reads from a
+page's data for its head metadata: =post= (a =PostMeta=, from the post page's
+load) and =caseStudy= (a =WorkMeta=, from the case study page's load).
+SvelteKit checks every load's output against it, so no other page may return
+those keys with another shape; the terminal's =work= list is why the case key
+is not =work=.

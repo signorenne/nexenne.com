@@ -1,0 +1,21 @@
+#+TITLE: tsconfig.json
+
+This file owns the explanation of TypeScript compiler configuration. Code style
+rules live in [[file:../STYLE_GUIDE.org][STYLE_GUIDE.org]].
+
+=tsconfig.json= tells TypeScript how to read this project.
+
+* In This File
+
+It extends =$app/tsconfig=, which SvelteKit generates on =svelte-kit sync=: route
+types, module resolution and framework settings. It excludes
+=src/service-worker/=, a separate project whose own =tsconfig.json= extends
+=$app/tsconfig/service-worker= (the WebWorker library instead of the DOM);
+=yarn check= runs =tsc= on it after =svelte-check=.
+
+* Important Settings
+
+- =strict= keeps TypeScript honest.
+- =sourceMap= keeps debugging readable.
+- The rest (module resolution, JSON and JavaScript files, imports that name
+  their =.ts= extension) comes from =$app/tsconfig=.

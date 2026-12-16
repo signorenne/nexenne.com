@@ -1,0 +1,223 @@
+#+TITLE: Components
+
+This file owns the reusable component inventory. File placement rules live in
+[[file:file-system.org][File system layout]], and surface principles live in
+[[file:../DESIGN.org][DESIGN.org]].
+
+Reusable UI lives in =src/lib/components/=. Route-specific markup can stay in a
+route until another page needs it.
+
+* Navigation And Layout
+
+- =Nav.svelte= top navigation and utility controls; the logo block is a link
+  home. Above 1200 px it shows Rome's clock, and the visitor's under it only
+  where its UTC offset differs at that moment (=sameUtcOffset= in
+  =src/lib/clock.ts=, decided each second); the prerendered page shows Rome's
+  alone
+- =SideMap.svelte= left-side route map; its logo and route entries are links
+  (hover preload, middle-click), and a tap also closes the phone drawer, since
+  tapping the current route does not navigate
+- =Footer.svelte= footer; its page links are plain links
+- =ModKey.svelte= the shortcut modifier label, right from the first paint (see
+  [[file:app-html.org][src/app.html]])
+- =PageStamp.svelte= route/status stamp with the real path; an article or case
+  study shows its section (blog, work), =/card/= the brand page's, and an error
+  page the frame =0x??= of the nav bar and the not-found label; it shows from
+  1440 px only, and below that the page header takes the room it kept
+- =PageTransition.svelte= animated navigation overlay. While it is up it is also
+  a modal barrier: the layer itself takes the pointer, and it publishes
+  =transitionVisible= from =src/lib/stores/pageFlash.ts= so the layout can mark
+  =.app= inert and take the keyboard with it. A covered page must not be
+  clickable or tabbable, or a stray click during a navigation starts a second
+  one. The flag stays false when motion is off, because the overlay is not
+  rendered then and there would be nothing to explain a dead page.
+  Behind the overlay it puts the arrived page at the top, or at the URL's
+  =#fragment= target (so =scroll-padding-top= still clears the nav), without
+  the smooth scroll =app.css= sets (=snapToTarget= in =src/lib/navigation.ts=);
+  Back and Forward keep the position SvelteKit restores.
+  The overlay's grid fades out through =static/masks/radial-fade.png=, an
+  image mask sized to the screen's diagonal, not a radial-gradient: in
+  Firefox the radial-gradient mask showed flickering lines through the cube's
+  centre, as far as the owner's checks could tell (four quarters with
+  seams). The PNG is 128 px, its alpha 1 within a quarter of the half
+  diagonal, 0 beyond three quarters, linear in between.
+  Its timings live in =src/lib/transition.ts= and reach the CSS as custom
+  properties set on the overlay (=--pt-in=, =--pt-out=, =--pt-scrim=,
+  =--pt-scrim-delay=); =transition.test.ts= keeps the hold and the fade-out
+  within 300 ms after the destination loads, the owner's choice. The overlay
+  leaves when the scrim's fade ends (=animationend=), so a fade that starts a
+  few frames late is never cut short; a 1 s timer is only the fallback. The
+  page's entrance (=.page-anim=) is held while the overlay is up
+  (=is-transitioning= on the root element) and released when the fade-out
+  starts, so it plays under the fading overlay; released only once the overlay
+  was gone, it restarted on a page the fade-out had already shown, a blink after
+  every route change. The page stays inert until the overlay leaves. The
+  state and timers live in =createLoader= (=src/lib/transition.ts=), tested
+  with a fake clock; the component only renders the overlay and reports
+  navigations and animation ends to it. It skips a same-document update (a
+  shallow =goto=, such as a tag filter or a table of contents fragment), as
+  do the navigation hooks of =SideMap=, =ArticleNav= and the root layout,
+  through =isSameDocumentUpdate= (=src/lib/navigation.ts=, tested); Back and
+  Forward to such an entry load a page and run them all.
+
+* Home And Visual Components
+
+- =Hero.svelte= home hero
+- =OrbitConstellation.svelte= orbit visual used by the hero; below 1281 px its
+  stage is at most 600 px wide
+- =LogoMark.svelte= the mascot mark, in the current text colour by default;
+  =size= (percent of its box, default 100: the side map passes 92, the footer
+  90, the loading cube 62), =accent= (accent colour) and =glow= (a soft accent
+  glow), so no parent styles it from outside
+- =LoadingCube.svelte= the tumbling logo cube of the hero, the page transition,
+  the 404 and the error page, drawn on a 2D canvas by =src/lib/cube-draw.ts=:
+  each frame projects the faces with perspective (=projectFaces= in
+  =src/lib/cube.ts=) and paints only those turned toward the viewer, with the
+  face style, the border as a path and the glow behind the cube (=halo=, in CSS
+  pixels) in the same canvas. CSS 3D cubes, 2D-transformed faces and CSS
+  radial-gradient glows all showed artifacts in Firefox; three.js was tried and
+  started too late. The rest pose stays in the markup as first paint. With
+  motion off in Tweaks, or reduced motion asked by the system, the cube rests
+  in that pose; off screen it stops drawing.
+- =GlitchRotator.svelte= rotating identity label
+- =Marquee.svelte= scrolling tag row
+- =CursorDot.svelte= custom pointer dot
+
+* Page Building Blocks
+
+They keep their own CSS (see [[file:styling.org][Styling]]); a page asks for another
+look through their props, and =src/lib/components/owned-styles.test.ts= fails
+when another stylesheet names one of their classes or another file writes one;
+a rule that reaches them through element or attribute selectors alone is not
+caught by it.
+
+- =Eyebrow.svelte= the accent dot and an uppercase label. =size= is =sm= (the
+  settings panel), =md= or =lg= (the hero's pill); =phone= chooses how it sits
+  on a phone: inline in the text, a box of its own (page headers, above the
+  title: centred, or at the left edge on a post), or hidden (the hero).
+- =PageHeader.svelte= the top of every content page (not the home page, the
+  404 and error pages or the ATS resume): the meta line, the title, an
+  optional eyebrow, a lede (=lede=, or =ledeHtml= when it carries markup) and an
+  =actions= snippet for controls under the title. =variant= holds the looks
+  pages asked for from outside before: =about= (dashed rule), =services= (lede
+  gap that follows density), =contact= (mono title), =case= and =post= (no rule
+  above the cover; =post= also a smaller title), =resume= (bottom-aligned,
+  hidden in print), =terminal=, =brand=. A title over 60 characters is long
+  (=page-title--long=): above 720 px it takes a smaller scale and 80 px of top
+  padding, so the page's content starts within the first screen; at 720 px and
+  below it takes 1.3rem. Below 1440 px, where the page stamp is hidden, the
+  header drops the right padding it kept for the stamp. At 720 px and below a
+  post's title aligns left and loses its 26ch cap; other pages stay centred.
+- =SectionHead.svelte= a section's eyebrow and title, with an =action= snippet
+  beside them, such as the link to the full list.
+- =Button.svelte= a pill button, or a link that looks like one. With =href= it
+  is a link: an app path such as =/contact/= resolves in the current language
+  through =$lhref=, an absolute URL is used as given (=rel="noopener"= unless
+  it is =mailto:=); without it a =<button>= (=type=, =onclick=, =disabled=).
+  =variant= is =default=, =primary= or =ghost=; =size= =md= or =sm=; =arrow=
+  adds the arrow that moves on hover; =caption= a second, smaller line (the
+  brand export sizes); =busy= disables it, dimmed with a progress cursor,
+  while an action runs; =nowrap= keeps the label on one line; =phone= is
+  =wide= for a call to action (at least 240 px wide on phones) or =hidden=. A
+  control that goes to another page is always a link, so hover preload,
+  middle-click and open in a new tab work.
+- =Chip.svelte= a small pill label: a span, a link (=href=, the same rule as
+  Button) or a filter button (=onclick=, =active=). =size= =lg= is the footer's;
+  =accent= colours the label, as the tag links under an article. A link or
+  button chip takes the pointer back inside a container that lets it through
+  (the linked rows and cards below).
+- =PostRow.svelte= one post in a list. =variant= =home= shows the first two
+  tags in a column of their own; =blog= adds the cover column, the tags as
+  filter buttons (=onTag=, =activeTag=) under the description and the rail on
+  the left. The title is the link and its =::after= covers the row, so the
+  whole row opens the post; the tag strip sits above it and lets the pointer
+  through, so only the tag buttons are controls of their own. A focused title
+  draws the focus ring around the row.
+- =TagFilter.svelte= the search field and tag buttons above the blog and work
+  lists. The page keeps the filtering: it binds =q=, passes =activeTag=, the
+  =tags= with their counts and the =total=, and gets =onTag= (a tag, or null
+  for all) and =onClear= back.
+- =StatusPage.svelte= the whole not-found and error page: the status in the
+  eyebrow, the big number and the orb under the cube, the palette hint and the
+  links home and to the work. =src/routes/404/+page.svelte= renders it with
+  =status={404}= and =src/routes/+error.svelte= with the error's status. The
+  client loads the root error page on every page at start, so the error page
+  imports StatusPage only when it renders: its code and CSS load with an
+  error, not with every page.
+
+The project cards (home, =/work/=) and the home service cards are links the
+same way, with the rules in =src/app.css= beside the bento rules: the first
+child of the card is =a.card-link=, covering the card above its content and
+named by the card's title (=aria-label=). A stretched =::after= on the title
+cannot do it there: the card's copy has =will-change: transform=, which makes
+it the containing block of anything absolutely positioned inside it. The
+card's lift, cover zoom and focus ring follow the link
+(=:has(> .card-link:focus-visible)=); the tag strip of a =/work/= card sits
+above the link and lets the pointer through to it.
+
+* Content Components
+
+- =ArticleNav.svelte= article table of contents and progress
+- =TranslatedBanner.svelte= auto-translation notice
+
+* Tools
+
+- =BackToTop.svelte= floating jump to the top of long pages. Stacks above the
+  Tweaks gear and the =?= guide using the shared =--fab-*= tokens, and appears
+  only once a viewport has been scrolled past. While visible it sets =has-totop=
+  on the root element, which is what moves the Tweaks and guide panels up a slot;
+  without the class they would clear an empty slot
+- =CommandPalette.svelte= keyboard/search palette
+- =MatrixRain.svelte= canvas digital rain behind the terminal log, driven by the
+  =matrix= command. Draws only glyphs JetBrains Mono has, and paints one still
+  frame instead of animating when motion is off
+- =Tweaks.svelte= visual preference panel. Its gear steps out of view while the
+  page scrolls down past 120 px and comes back once the page has gone up 24 px
+  (=nextFab= in =src/lib/fab.ts=); it stays while its panel is open or it has
+  keyboard focus, and comes back when keyboard focus reaches it. While it is
+  away it sets =data-gear="away"= on the root element, and =--fab-drop= in
+  =src/app.css= moves the =?= guide, the back-to-top button and the guide panel
+  down into its slot. Only under a hovering fine pointer
+  (=(hover: hover) and (pointer: fine)=): on touch the buttons keep their slots,
+  since the gear would come back under a finger reaching for the button that
+  took its place. While a pointer rests on the gear, the guide or back-to-top
+  the stack holds still (=held= in =nextFab=), so no button moves under it;
+  when the pointer leaves, the rule runs again
+- =BrandAssets.svelte= the /brand workspace: picks an asset, draws the selected
+  banner live, and exports it. A banner carries the mascot and the site motto and
+  nothing else; the motto is read from the =hero.motto.*= keys so a banner can
+  never disagree with the home page. The =mark= presets (avatars) drop the motto
+  and centre the mascot on the background alone, so ask =carriesMotto= before
+  drawing or measuring any text. They also pick a variant: the gradient, or a
+  transparent file with the mark light or dark, since an avatar is uploaded once
+  and then shown on surfaces this site does not control. A transparent variant
+  omits the background nodes entirely rather than hiding them, so the export
+  really is empty behind the mascot, and the preview draws a checkerboard behind
+  the canvas to show it
+- =BusinessCardGenerator.svelte= print-card layouts and front/back exports used
+  inside the brand assets route
+
+Both read their data from =src/lib/brand/=: =banners.ts= owns the presets and the
+layout maths, =cards.ts= the print formats, the front lockup and the motto,
+=mascot.ts= the shared outline and its measured bounding box, =geometry.ts= the
+shared =Box=, and =export.ts= the SVG/PNG download path. Put new brand logic
+there rather than in either component, so it stays testable and the two cannot
+drift apart.
+
+Every asset is built from the same two pieces and marks them the same way:
+
+- The motto is assembled from the =hero.motto.*= keys, never stored again. A
+  banner keeps its four lines; a card folds them into one. The word the hero
+  tints and the word it underlines carry those marks in both.
+- The underline mirrors =.hero-display .sweep::after= in =Hero.svelte=. Its
+  position starts from a character-count estimate so it renders server-side, then
+  the component refines it with =getSubStringLength= once the display face has
+  loaded. Exports serialize the DOM, so the measured value is what ships.
+- Safe areas are one idea with two meanings: a platform's crop for a banner, the
+  print trim margin for a card. One toggle in the workspace header draws both,
+  and the guides are =data-noexport= so they never reach a file.
+
+* When To Extract
+
+Extract a component when it has its own behavior, is reused, or makes a route
+hard to read. Avoid tiny wrappers that only rename a =div=.

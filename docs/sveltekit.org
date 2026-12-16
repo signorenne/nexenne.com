@@ -1,0 +1,49 @@
+#+TITLE: How SvelteKit Works Here
+
+This file owns the SvelteKit mental model for this repo. Route-specific rules
+live in [[file:routes.org][Routes]].
+
+Svelte handles the components. SvelteKit handles the site around them: routes,
+layouts, loaders, generated types, errors, and the static adapter.
+
+* Routes
+
+The router is just the filesystem. Files under =src/routes/= become URLs:
+
+- =src/routes/+page.svelte= renders =/=
+- =src/routes/about/+page.svelte= renders =/about/=
+- =src/routes/blog/[slug]/+page.svelte= renders a dynamic blog page
+
+The special filenames matter:
+
+- =+page.svelte= renders a page.
+- =+page.server.ts= loads server-only data for that page.
+- =+page.ts= loads universal data: it runs on the server and in the browser,
+  and its return value is the page's whole data (the article routes use one;
+  see [[file:content-pipeline.org][Content pipeline]], Article Bodies).
+- =+layout.svelte= wraps child routes.
+- =+layout.server.ts= loads server-only data for a layout.
+- =+error.svelte= renders route errors.
+
+* Static Output
+
+=src/routes/+layout.ts= sets:
+
+#+begin_src ts
+export const prerender = true;
+export const trailingSlash = 'always';
+#+end_src
+
+Its universal =load= awaits =loadLang= for the URL's language and returns no
+data (the root layout has no server load), so every page renders with its own
+language's copy, in prerender, on hydration and on client navigations.
+
+That tells SvelteKit to generate static pages and use trailing slashes. The
+static adapter set in =vite.config.ts= writes the result to =build/=.
+
+* Imports
+
+=#lib/...= points at =src/lib/= through the =imports= field of =package.json=,
+and an import names the file with its extension (=#lib/paths.ts=,
+=#lib/components/Eyebrow.svelte=). Use it for shared components, stores, data,
+and content helpers.

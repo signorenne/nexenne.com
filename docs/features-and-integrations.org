@@ -1,0 +1,376 @@
+#+TITLE: Features, Services & Integrations
+
+This file owns the reference map for features built on top of the base
+SvelteKit site: external services, packages, environment variables, and how each
+feature works. Use it to remember what is wired where and what needs occasional
+maintenance.
+
+* External services & accounts
+
+- *Web3Forms* delivers the contact form without a backend. It needs a free
+  access key tied to an email, used client side. Set
+  =PUBLIC_WEB3FORMS_ACCESS_KEY=. Without it, the form falls back to a =mailto:=
+  link. See [[file:../TODO.org][TODO.org]] for setup. The API is a POST to
+  =https://api.web3forms.com/submit= with form data that includes the access key.
+- *GitHub Pages* hosts the static build and runs the deploy (pre-existing). See
+  [[file:deployment.org][deployment.org]] and =.github/workflows/static.yaml=.
+- *Google Fonts* is no longer used. Fonts are self-hosted for privacy and
+  performance.
+- No analytics, comments, or trackers, by design.
+
+* Packages added
+
+- =vitest= (dev) is the unit test runner. Scripts: =yarn test= runs once,
+  =yarn test:watch= watches. Config lives in =vitest.config.ts=.
+- =satori= (dev) turns a JSX-like element tree into SVG. It renders the
+  per-article Open Graph cards at build time.
+- =@resvg/resvg-wasm= (dev) rasterizes that SVG to PNG. It is pure WASM with no
+  native binary, and pairs with satori in =src/lib/og/render.server.ts=.
+
+* Environment variables
+
+- =PUBLIC_WEB3FORMS_ACCESS_KEY= is the contact form key. It is public by design,
+  because Web3Forms keys live in client code. Locally, copy =.env.example= to
+  =.env=. In CI and production, set it as a repository secret; the deploy
+  workflow passes it to the build step. It is declared in =src/env.ts= (optional,
+  public) and read through =$app/env/public=.
+
+* Fonts (self-hosted)
+
+- Web fonts live in =static/fonts/= (Inter Tight, Space Grotesk, JetBrains Mono
+  with its italic, Fraunces, plus the Nexenne Icons subset).
+- The resume sheet draws with static instances of two of them:
+  =inter-tight-600=, =-700=, =-800= and =jetbrains-mono-600=, =-700=, declared
+  in =src/app.css= as =Inter Tight Static= and =JetBrains Mono Static= and
+  used by =.cv-sheet= in the resume route.
+  Firefox embeds a variable font in a PDF as text only at its default weight
+  (so weight 400 still reads =inter-tight.woff2=) and draws every other weight
+  as shapes: the variable files alone would leave the printed CV without its
+  name and headings as text. On screen only the sheet draws with the static
+  files; in print every other page's headings (h1 to h4, outside an element
+  with =data-print-headings="own"=: the sheet and the ATS document) take
+  =JetBrains Mono Static= too, so a page saved as PDF keeps
+  its headings as text, fetched only when printing. The service worker
+  precaches them with the other fonts. To regenerate one:
+  =fonttools varLib.instancer static/fonts/inter-tight.woff2 wght=600 -o static/fonts/inter-tight-600.woff2=.
+- The brand assets in =src/lib/brand/= pin JetBrains Mono rather than following
+  =--font-display=, so an export does not change face with the font-pairing
+  tweak. It is the same family the hero shows by default and the only one here
+  that ships a real italic, which the motto needs.
+- Nothing in =src/app.css= draws with Space Grotesk any more; its =@font-face=
+  stays declared but unused, so it is never fetched. The satori copy below is
+  still live.
+- The =@font-face= rules and the first-paint =<link rel="preload">= tags are in
+  =src/app.css= and =src/app.html=. There is no third-party font request.
+- =src/lib/og/fonts/= holds TTF copies (Space Grotesk and JetBrains Mono) used
+  only by satori at build time, because satori cannot read woff2. These are not
+  shipped to visitors.
+
+* Brand asset platform specs
+
+Each banner preset in =src/lib/brand/banners.ts= encodes a real platform
+requirement, not a guess. The constraints are asserted in the "platform specs"
+block of =banners.test.ts=, so changing a safe area fails the build if it
+violates the spec it came from.
+
+| channel           | canvas    | constraint that drives the safe area              |
+|-------------------+-----------+---------------------------------------------------|
+| YouTube           | 2560x1440 | only the central 1546x423 shows on every device    |
+| GitHub            | 1280x640  | cropped to 2:1, keep 50px clear of every edge      |
+| GitHub avatar     | 1024x1024 | rounded square, but round-cropped elsewhere        |
+| Link preview (OG) | 1200x630  | unfurlers crop toward 1.91:1                       |
+| LinkedIn          | 1584x396  | profile photo covers the lower left, about 24%     |
+| X                 | 1500x500  | avatar covers the bottom-left 250x250; 50px top    |
+| Facebook          | 1702x630  | desktop shows 820x312, mobile 640x360              |
+| Instagram 4:5     | 1080x1350 | profile grid square-crops to the central 1080x1080 |
+| Instagram square  | 1080x1080 | no chrome                                          |
+| Instagram story   | 1080x1920 | story UI reserves the top and bottom 250px         |
+
+These change over time. When revisiting, check the platform's own help pages
+first: third-party "image size" articles disagree with each other and with what
+a real profile renders. The LinkedIn photo overlap is the live example, where
+published guides claim 36% and a real profile measures 24%; the preset uses 27%
+so it clears either.
+
+* Bilingual URL routing
+
+- English lives at the root and Italian under =/it/=, both prerendered.
+- All page routes live under =src/routes/[[lang=lang]]/=. The matcher
+  =lang= in =src/params.ts= matches only =it=.
+- =src/lib/paths.ts= is the single source for links: =lpath= and =lhref= build
+  language-prefixed hrefs, =lgoto= navigates, =mirrorPath= toggles language,
+  =stripLang= and =langFromParam= help with detection. Never build internal
+  links by hand; always go through these helpers.
+- Language is driven by the URL. The root layout sets the store from
+  =langFromPath(page.url.pathname)= (=page= from =$app/state=) once while it
+  renders, so prerendered pages carry their language, and again in an
+  =$effect.pre= on each navigation; =src/hooks.server.ts= stamps the html lang attribute for
+  prerender, and the boot script in =app.html= sets it for the first paint.
+- Dynamic routes (the =[slug]= pages) must emit both languages in their =entries=
+  generator (one with =lang: ''= and one with =lang: 'it'=) or they will not
+  prerender.
+- For SEO, the layout head adds hreflang alternates, =sitemap.xml= emits both
+  languages with =xhtml:link= alternates and a =lastmod= only for posts (their
+  =lastmod= or =date=; no other page has an authored date, and a build date
+  would claim every page changed at each deploy), and there are two RSS feeds
+  (=/feed.xml= for English and =/it/feed.xml= for Italian) sharing one builder in
+  =src/lib/content/feed.server.ts=.
+
+* Testing
+
+The policy owner is [[file:testing.org][testing.org]]. This section lists the
+feature-specific coverage that exists today.
+
+- =vitest.config.ts= stubs the =$app/*= virtual modules (in
+  =src/test/stubs/=) so logic can run outside SvelteKit. The build-time globals
+  from =vite.config.ts= are defined for tests.
+- Covered: =paths.ts=, the i18n dictionary parity (the English and Italian key
+  sets must match) plus its helpers, =content/parser.server=, =content/recency=,
+  =content/tags= (the tag counts of the blog and work filters), =navigation=
+  (which navigations the hooks skip),
+  the real blog loader, the =toast= store, the search builder
+  (=content/search.server.ts=) and the =search.json=, =search-text.json= and
+  =sitemap.xml= endpoints.
+- Because of the parity test, every new i18n key must be added to both languages.
+- A page loads only its own language: =src/routes/+layout.ts= awaits
+  =loadLang= for the URL's language before render (prerender, hydration and
+  every client navigation), and the language-switch toast and the language
+  banner load the other one when they show its text. Client code reads copy
+  through =t= or =translate=, never through =dict.ts=, which would bring both
+  languages back into every page; =yarn lint= refuses a static import of
+  =i18n/en=, =it= or =dict= outside server files, tests and =src/lib/i18n/=
+  (=no-restricted-imports= in =eslint.config.js=).
+
+* CI and deployment
+
+- =.github/workflows/quality.yml= runs on pull requests and pushes to =main=:
+  format check, Svelte/TypeScript check, lint, test, and build.
+- =.github/workflows/static.yaml= runs on push to =main= and manual dispatch:
+  build, then deploy =build/= to Pages. The build step receives
+  =PUBLIC_WEB3FORMS_ACCESS_KEY= from repository secrets.
+- =.github/workflows/lighthouse.yml= runs on push and pull requests. It builds,
+  serves the build, and runs Lighthouse CI against the home page plus a post and
+  a case study. Budgets are in =lighthouserc.json=: accessibility and SEO are
+  hard gates (at least 0.95), while performance and best practices are warnings,
+  because CI performance numbers are noisy.
+
+* Search (command palette)
+
+- =src/lib/content/search.server.ts= builds two prerendered files per language,
+  served by =src/routes/[[lang=lang]]/search.json= and =search-text.json=
+  (=/search.json=, =/it/search.json=, =/search-text.json=,
+  =/it/search-text.json=):
+  - the index: one entry per page, with its text (static pages from their i18n
+    keys, the resume from its content, each capped), and one per post and work
+    with its title, =kind= (=page=, =post=, =work=) and =hint= (a post's date, a
+    work's year) but no text;
+  - the article texts: each post's and work's whole rendered HTML stripped to
+    text, with no cap, code blocks included.
+  An article missing a language is listed and searched as its source, as its
+  page shows it. Two files because the whole text is about 250 KB gzipped per
+  language, which the palette's lists should not wait for; code blocks stay
+  because they hold the terms readers search for and make up only about 15% of
+  it.
+- =CommandPalette.svelte= loads a language's index the first time it is open in
+  that language (a Back or Forward across languages included) and builds its project and writing groups from it, so no page
+  carries the post and work lists: until the index arrives, the first open
+  shows the pages and actions alone. It loads the article texts on the first
+  typed query; until they arrive, articles match by title only. Either arrival
+  keeps the highlighted row, and a failed answer is retried next time. It ranks
+  matches (title before body), shows highlighted snippets, and navigates with
+  =?q=term=.
+- =src/lib/highlight.ts= highlights the term in the page using the CSS Custom
+  Highlight API, which does not mutate the DOM and therefore never breaks
+  animated components. It is wired in the layout and clears on Escape, click, or
+  scroll, then removes =?q=.
+
+* Offline and PWA
+
+- =src/service-worker/index.ts= is auto-registered by SvelteKit. It precaches the build
+  assets and the small shared static files: every font, the page transition's
+  mask, the icons, the manifest and the default share image (=shellFiles= in =src/lib/precache.ts=). It serves
+  those cache-first and everything else network-first with an offline fallback,
+  so article and case study images are stored when a page that uses them is
+  opened, and a page never opened is not available offline. A navigation that
+  fails and is not cached gets a cached home page instead, the visitor's
+  language first (=offlineFallbacks=), when one was opened before. Precaching all of
+  =static/= would download about 20 MB on the first visit. The manifest is
+  =static/site.webmanifest=. Test it against a built preview, not the dev server.
+
+* UX systems
+
+- *Toasts*: =src/lib/stores/toast.ts= and =Toaster.svelte=. They support tones
+  (default, success, error), action buttons (such as Undo on a language switch),
+  dedupe, and click-to-dismiss. Used by copy-email, code copy, language switch,
+  and the theme toggle.
+- *Language banner*: =LangSuggest.svelte=. When the browser language differs from
+  the page, it offers to switch and is shown in the target language. The choice
+  is remembered in =localStorage= under =nexenne.langPrompt=.
+- *Share*: =src/lib/share.ts= (=sharePage=). It uses the native share sheet, and
+  otherwise copies the link and shows a toast. It lives in the article rail
+  (=ArticleNav.svelte=).
+- *Code copy and heading anchors*: =src/lib/actions/proseEnhance.ts=, an action
+  on the =.prose= container. It adds a copy button per code block and a
+  hover-to-copy anchor per heading.
+- *Shortcut labels*: =modKey= in =src/lib/stores/platform.ts= gives the modifier
+  shown next to a shortcut: the command key on Apple systems, Ctrl elsewhere.
+  Print it from the store, never as a literal. A label visible at first paint
+  (the nav chip, the 404 and error hints) uses =ModKey.svelte= instead, which
+  is right before hydration (see [[file:app-html.org][src/app.html]]).
+- *View Transitions*: =onNavigate= in the layout (a crossfade, skipped under
+  reduced motion).
+- *Linkable tags and related items*: article tags link to =/blog/?tag=X= and
+  =/work/?tag=X=. The related list is computed on the server by shared tags in
+  the =[slug]/+page.server.ts= loaders.
+
+* SEO
+
+- hreflang and canonical links in the layout head, plus a per-language og:locale.
+- Meta descriptions: an article uses its =desc=, a case study its =summary=, and
+  every route of =SIDEMAP_ROUTES= (=src/lib/data.ts=) names its own copy key in
+  =descriptionKey=: =meta.description.<route>=, or the page's lede where that
+  already fits; =descriptionKeyFor= picks it for the layout. Each is 50 to 170
+  characters (aim for 160 or less) and no two routes share a text in a
+  language. A page outside the table gets the default, which is right only for
+  a page kept out of search: =/card/= and the 404 (=/resume/ats/= takes the
+  resume's). =src/lib/i18n.test.ts= checks the lengths, the distinct texts and
+  that every page folder is in the table or on its list of pages kept out of
+  search, so a new page fails the test until it has one or the other.
+- Structured data (JSON-LD): Person and WebSite globally, plus BlogPosting or
+  CreativeWork and a BreadcrumbList on articles and case studies, built by the
+  root layout from the page's own data (=page.data.post=,
+  =page.data.caseStudy=).
+- Per-article Open Graph images, one per language: =/og/<slug>.png= and
+  =/it/og/<slug>.png= from =src/routes/[[lang=lang]]/og/[slug].png= (satori plus
+  resvg-wasm), referenced as og:image by the page of the same language.
+- =static/.well-known/security.txt= (RFC 9116) and =static/humans.txt=.
+- =sitemap.xml=, =robots.txt=, and the RSS feeds.
+- =static/robots.txt= disallows AI crawlers: the 214 user agents of the
+  ai.robots.txt project's list (github.com/ai-robots-txt/ai.robots.txt) as of
+  2026-12-16, without =Applebot= (Apple's search crawler; =Applebot-Extended=,
+  its AI opt-out, stays), =PetalBot= (Petal Search), =facebookexternalhit=
+  (Meta's link previews) and the list's =__usage_ai-training= placeholder. Only
+  crawlers that honour robots.txt obey it. Refresh the group from that list now
+  and then.
+
+* Resume specifics
+
+- The sheet opens with a dark band that runs to its edges: the header cancels
+  the sheet padding through =--cv-pad-x= and =--cv-pad-top=, which the narrow
+  layout redefines. The name, the headline of each role and project and the
+  motto's key word take the accent, and skill tags are filled chips. The accent
+  keeps the site's hue at a fixed lightness (=--cv-paper-accent= on the white
+  paper, =--cv-band-accent= on the band), so the printed sheet does not change
+  with the visitor's theme.
+- The motto on the sheet is typeset from the home page pieces (=hero.motto.*=
+  in =src/lib/i18n/en.ts= and =it.ts=) through =cardMottoSegments=, with the same accent word
+  and marked word as the hero and the business card. =resume.server.test.ts= keeps it equal to the resume's =motto= line,
+  which the ATS variant prints.
+- The accent follows the site accent (=--cv-accent: var(--accent)=). Fonts are
+  pinned (JetBrains Mono for section and entry headings, Inter Tight for the
+  name and the rest), so the display-font tweak never changes the printed CV.
+  They load from the static files listed under Fonts, and contextual alternates
+  are off on the sheet (=font-variant-ligatures: no-contextual=), so every word
+  of the printed PDF stays selectable text, the plus sign, brackets and hyphens
+  included. Section headings track at 0.08em for the same reason: at 0.1em a
+  PDF text extractor splits a heading into single letters. To check, print
+  =/resume/= and search the PDF text (=pdftotext=) for the name, a section
+  heading and the phone number.
+- Every sheet font size is a pt value times =--cv-scale=: 1 on desktop and in
+  print, 1.25 on screens 860px wide or narrower.
+- Projects are ordered newest first using =src/lib/content/recency.ts=, which
+  parses Italian and English date strings into a sortable number. Experience
+  keeps its authoring order.
+- The sheet is an AltaCV-style A4 page laid out in mm and pt, so screen and
+  print share one layout. It must print on exactly one A4 page in both
+  languages; the content budget lives in
+  [[file:content-pipeline.org][Content pipeline]].
+- The route sets =@page { margin: 0 }= in its own =svelte:head=, so the sheet
+  padding is the page margin and browsers have no room for a header or footer.
+  The global =@page= (A4, 0.35in) still applies to every other page, including
+  =/resume/ats/=. Firefox lays out the whole document at the first page's
+  width, which is why a named page is not used.
+- To check the one-page rule, print =/resume/= and =/it/resume/= to PDF (A4,
+  default margins) and confirm one page each.
+- =/resume/ats/= carries every text of the sheet, with the motto under the role
+  and the interests as the last section; only the photo stays out.
+- =/resume/ats/= keeps its headings in the document's system font
+  (=.ats-doc :is(h1, h2, h3)= inherits it). Firefox prints the non-default
+  weights of a variable web font as shapes, so a heading left on
+  =--font-display= is missing from the text an applicant tracking system reads.
+  To check, print the page and search the PDF text (=pdftotext=) for the name,
+  a section heading and a job title.
+- =src/lib/pdf-text.test.ts= reads the rules where they live (=src/app.css=
+  and the =<style>= blocks of the resume and ATS routes) and fails when one of
+  the known causes of a PDF without its text returns: the sheet off its static
+  faces, contextual alternates on, heading tracking at 0.1em, ATS headings on
+  the display font, or the print rule for other pages' headings gone. That
+  rule leaves alone the headings inside an element with
+  =data-print-headings="own"= (the resume sheet and the ATS document). It
+  cannot render a PDF, so the print check above remains the proof.
+
+* Contact details and bots
+
+- The owner's email, phone and date of birth are in no page source, load output,
+  script or content file as plain text: =src/lib/contact.ts= holds them encoded
+  (base64 of the reversed text) and =src/lib/stores/contact.ts= reveals them at
+  the visitor's first trusted pointer, touch or key event. Headless scrapers send
+  no input; an event a page script dispatches is not trusted. Focus is not a
+  trigger: a script's =focus()= call fires a trusted =focusin=. Before the reveal,
+  email spots link to the contact page, and each stays the same element when it
+  turns into the mailto link, so a tap that reveals still lands; copy and mailto
+  actions decode when used. The phone shows on the resume pages and the business
+  card only; on the resume its row and the date of birth's keep their place,
+  invisible, until the reveal. Printing from the browser menu with no prior
+  interaction prints the resume without them: a reveal on =beforeprint= would let
+  any script trigger it through =window.print()=.
+- =/directory.html= (=src/routes/directory.html/+server.ts=) is a honeypot: fake
+  addresses on the RFC 2606 domains (example.com, .org, .net), =noindex=, reached
+  only through one hidden =nofollow= link in the footer and named in robots.txt's
+  =Disallow= as bait. GitHub Pages keeps no logs, so it only feeds harvesters
+  dead entries; it catches nothing. Since the Disallow keeps Google from reading
+  its =noindex=, Search Console may list the address without content.
+- The contact form keeps its Web3Forms =botcheck= honeypot; Web3Forms also checks
+  every submission server side.
+- =/nicolo.vcf= (=src/routes/nicolo.vcf/+server.ts=, built from
+  =src/lib/contact.ts= at prerender) holds both details in plain text, for the
+  QR code on the printed card. It is not in =static/=, so the service worker's
+  file list does not name it; no page links it, and robots.txt does not name it
+  (that would advertise it). =static/.well-known/security.txt= gives the contact
+  page.
+
+* Accessibility
+
+- The command palette traps focus and restores it on close.
+- Global =:focus-visible= outlines, plus =prefers-contrast: more= support.
+- =prefers-reduced-motion= is respected; the motion-off class disables animations
+  and view transitions.
+
+* Key files (quick map)
+
+- Links and i18n: =src/lib/paths.ts=, =src/lib/i18n.ts= (the language store,
+  =t=, =loadLang=), =src/lib/i18n/= (=en.ts=, =it.ts=, and =dict.ts= with both
+  for server code and tests)
+- Search: =src/lib/content/search.server.ts=,
+  =src/routes/[[lang=lang]]/search.json/=, =search-text.json/=, =src/lib/highlight.ts=,
+  =src/lib/components/CommandPalette.svelte=
+- Feeds and sitemap: =src/lib/content/feed.server.ts=, =src/routes/feed.xml=,
+  =src/routes/it/feed.xml=, =src/routes/sitemap.xml=
+- OG images: =src/lib/og/render.server.ts=, =src/lib/og/text.server.ts=,
+  =src/routes/[[lang=lang]]/og/[slug].png=
+- PWA: =src/service-worker/index.ts=
+- Contact: =src/routes/[[lang=lang]]/contact/+page.svelte=
+- CI: =.github/workflows/quality.yml=, =.github/workflows/static.yaml=,
+  =.github/workflows/lighthouse.yml=
+
+* Maintenance checklist
+
+- [ ] Set =PUBLIC_WEB3FORMS_ACCESS_KEY= (repo secret and local =.env=). See
+  [[file:../TODO.org][TODO.org]].
+- [ ] Refresh the =Expires= date in =security.txt= once a year.
+- [ ] Add every new i18n key to both English and Italian; the parity test
+  enforces this.
+- [ ] Put new pages under =src/routes/[[lang=lang]]/=, and have new dynamic
+  routes emit both languages in their =entries= generator.
+- [ ] Build all internal links through the =paths.ts= helpers, never by hand.
+- [ ] Run =yarn check && yarn lint && yarn test && yarn build= before pushing.

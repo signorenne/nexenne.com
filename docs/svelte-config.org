@@ -1,0 +1,36 @@
+#+TITLE: SvelteKit options
+
+This file owns the explanation of SvelteKit project configuration. Static output
+behavior lives in [[file:deployment.org][Deployment]].
+
+Since SvelteKit 3 the project-level options that do not belong in route files
+are passed to the =sveltekit({...})= plugin in =vite.config.ts=; there is no
+=svelte.config.js= any more.
+
+* The Options
+
+- Enables Svelte preprocessing through =vitePreprocess=.
+- Uses =@sveltejs/adapter-static=.
+- Sets a fallback page for static hosting.
+- Applies =BASE_PATH= during production builds.
+- Compiles every component under =src/= in runes mode
+  (=dynamicCompileOptions=), so Svelte 4 syntax (=export let=, =$:=,
+  =on:click=, slots) is a compile error rather than a component quietly
+  compiled in legacy mode. Files in =node_modules= keep their own mode.
+
+* Adapter
+
+The static adapter writes prerendered pages to =build/=. The =404.html=
+fallback gives static hosts a not-found page.
+
+* Base Path
+
+In dev, the base path stays empty. In production, =BASE_PATH= can prefix routes
+for subdirectory deploys. Every page is written with absolute addresses
+(=paths.relative: false=), the base path included when it is set: GitHub Pages
+serves the one =build/404.html= for an unknown URL at any depth, where relative
+addresses would point into missing folders. Links and static files get the base
+from =$app/paths= (=lpath= and =staticUrl= in =src/lib/paths.ts=). Code that
+reads a pathname or runs outside a page render (the content parser, whose HTML
+is cached and shared by every page, and the language helpers) reads it from
+=src/lib/base-path.ts=, which the =__BASE_PATH__= build constant fills.

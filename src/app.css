@@ -1,0 +1,1875 @@
+/**
+ * Subset of DejaVu Sans Mono that supplies the contact symbols (phone, arrow,
+ * dot) JetBrains Mono lacks, so the card's icon column uses one consistent face.
+ */
+@font-face {
+	font-family: "Nexenne Icons";
+	font-display: block;
+	src: url("/fonts/nexenne-icons.woff2") format("woff2");
+}
+
+/**
+ * Self-hosted variable fonts, so there is no third-party (Google Fonts) request.
+ * This keeps the site private and avoids a render-blocking first paint. The
+ * weight ranges are wide because each file is a variable font; the design only
+ * uses a subset of them.
+ */
+@font-face {
+	font-family: "Inter Tight";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("/fonts/inter-tight.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Space Grotesk";
+	font-style: normal;
+	font-weight: 300 700;
+	font-display: swap;
+	src: url("/fonts/space-grotesk.woff2") format("woff2");
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("/fonts/jetbrains-mono.woff2") format("woff2");
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	font-style: italic;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url("/fonts/jetbrains-mono-italic.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Fraunces";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("/fonts/fraunces.woff2") format("woff2");
+}
+
+:root {
+	--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+	--font-sans: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+	--font-serif: "Fraunces", "Cooper Hewitt", ui-serif, Georgia, serif;
+
+	--font-display: var(--font-mono);
+	--font-body: var(--font-sans);
+
+	--fs-xs: 0.6875rem;
+	--fs-sm: 0.8125rem;
+	--fs-base: 0.9375rem;
+	--fs-md: 1.0625rem;
+	--fs-lg: 1.375rem;
+	--fs-xl: 1.875rem;
+	--fs-2xl: 2.75rem;
+	--fs-3xl: 4rem;
+	--fs-4xl: 6rem;
+
+	--r-xs: 4px;
+	--r-sm: 8px;
+	--r-md: 14px;
+	--r-lg: 22px;
+	--r-pill: 999px;
+
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 24px;
+	--sp-6: 32px;
+	--sp-7: 48px;
+	--sp-8: 64px;
+	--sp-9: 96px;
+	--sp-10: 128px;
+
+	--page-x: clamp(16px, 2.5vw, 36px);
+	--max-w: 1560px;
+
+	/* Floating action buttons (Tweaks gear + NavGuide "?") share one size, edge
+	   inset and gap so they stack consistently and their panels open in the same
+	   spot. --fab-edge shrinks on smaller screens (see breakpoints below). */
+	--fab-size: 46px;
+	--fab-edge: 20px;
+	--fab-gap: 12px;
+	/* Stack upward from the bottom edge: gear, "?", back-to-top, then the panels
+	   above all three. Named slots so adding a button means changing one value
+	   here rather than hunting calc() chains across three files. */
+	--fab-slot-top: calc(var(--fab-edge) + 2 * (var(--fab-size) + var(--fab-gap)));
+	/* The panels clear the buttons actually on screen. Back-to-top only appears
+	   past the first viewport, so its slot is counted by the .has-totop class
+	   BackToTop.svelte holds while the button is visible; without it the panels
+	   would float over an empty slot, which is what the guide did when it
+	   auto-opened at the top of a page. */
+	--fab-slot-panel: calc(var(--fab-edge) + 2 * (var(--fab-size) + var(--fab-gap)));
+	/* While the gear steps away on scroll (Tweaks.svelte sets data-gear on html),
+	   the buttons and panels above it drop into its slot, under a fine pointer. */
+	--fab-drop: 0px;
+
+	--b-hair: 1px;
+
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in: cubic-bezier(0.42, 0, 1, 1);
+	--t-fast: 140ms;
+	--t-med: 320ms;
+	--t-slow: 720ms;
+
+	--accent: oklch(67% 0.22 285);
+	--accent-2: oklch(82% 0.16 220);
+	--accent-ink: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:root[data-gear="away"] {
+		--fab-drop: calc(var(--fab-size) + var(--fab-gap));
+	}
+}
+
+/* Back-to-top on screen: the panels move up one slot to clear it. */
+:root.has-totop {
+	--fab-slot-panel: calc(var(--fab-edge) + 3 * (var(--fab-size) + var(--fab-gap)));
+}
+
+[data-density="compact"] {
+	--sp-3: 8px;
+	--sp-4: 12px;
+	--sp-5: 18px;
+	--sp-6: 24px;
+	--sp-7: 36px;
+	--sp-8: 52px;
+	--sp-9: 72px;
+	--sp-10: 96px;
+}
+
+.accent-violet {
+	--accent: oklch(67% 0.22 285);
+	--accent-2: oklch(85% 0.14 220);
+	--accent-ink: #fff;
+}
+.accent-cyan {
+	--accent: oklch(78% 0.15 210);
+	--accent-2: oklch(70% 0.18 320);
+	--accent-ink: #06121a;
+}
+.accent-coral {
+	--accent: oklch(72% 0.2 30);
+	--accent-2: oklch(80% 0.16 230);
+	--accent-ink: #1a0d09;
+}
+.accent-lime {
+	--accent: oklch(78% 0.18 145);
+	--accent-2: oklch(72% 0.16 250);
+	--accent-ink: #0a1a05;
+}
+.accent-amber {
+	--accent: oklch(82% 0.17 80);
+	--accent-2: oklch(70% 0.16 45);
+	--accent-ink: #1a1205;
+}
+
+[data-theme="light"].accent-violet {
+	--accent: oklch(48% 0.22 285);
+	--accent-2: oklch(52% 0.16 220);
+	--accent-ink: #fff;
+}
+[data-theme="light"].accent-cyan {
+	--accent: oklch(48% 0.15 210);
+	--accent-2: oklch(45% 0.18 320);
+	--accent-ink: #fff;
+}
+[data-theme="light"].accent-coral {
+	--accent: oklch(54% 0.22 30);
+	--accent-2: oklch(50% 0.18 230);
+	--accent-ink: #fff;
+}
+[data-theme="light"].accent-lime {
+	--accent: oklch(48% 0.18 145);
+	--accent-2: oklch(45% 0.16 250);
+	--accent-ink: #fff;
+}
+[data-theme="light"].accent-amber {
+	--accent: oklch(52% 0.2 80);
+	--accent-2: oklch(48% 0.18 45);
+	--accent-ink: #fff;
+}
+
+.font-mono-sans {
+	--font-display: var(--font-mono);
+	--font-body: var(--font-sans);
+}
+.font-serif-sans {
+	--font-display: var(--font-serif);
+	--font-body: var(--font-sans);
+	--font-display-weight: 400;
+}
+.font-all-sans {
+	--font-display: var(--font-sans);
+	--font-body: var(--font-sans);
+}
+.font-serif-mono {
+	--font-display: var(--font-serif);
+	--font-body: var(--font-mono);
+	--font-display-weight: 400;
+}
+
+[data-theme="dark"] {
+	--bg: #0a0b0f;
+	--bg-elev: #101218;
+	--bg-soft: #14171f;
+	--ink: #f4f6fb;
+	--ink-2: #c8ccd7;
+	--muted: #7e8696;
+	--line: #1c2030;
+	--line-2: #262b3d;
+	--grid: rgba(255, 255, 255, 0.035);
+	--shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+	--noise-op: 0.04;
+
+	/* Terminal output colors: fixed hues, because a shell's red-for-error and
+	   green-for-matrix must not follow the selected accent. */
+	--term-error: oklch(74% 0.18 32);
+	--term-matrix: oklch(80% 0.2 145);
+}
+
+[data-theme="light"] {
+	--bg: #f6f4ee;
+	--bg-elev: #ffffff;
+	--bg-soft: #efece4;
+	--ink: #0d0e12;
+	--ink-2: #2a2d36;
+	--muted: #6a6f7b;
+	--line: #d8d3c5;
+	--line-2: #c1bcab;
+	--grid: rgba(13, 14, 18, 0.045);
+	--shadow: 0 22px 40px -28px rgba(13, 14, 18, 0.25);
+	--noise-op: 0.045;
+
+	--accent: oklch(48% 0.22 285);
+	--accent-2: oklch(52% 0.16 220);
+	--accent-ink: #ffffff;
+
+	--term-error: oklch(52% 0.2 32);
+	--term-matrix: oklch(46% 0.16 145);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+html {
+	color-scheme: dark light;
+	scroll-behavior: smooth;
+	scroll-padding-top: 96px;
+	overflow-x: clip;
+}
+/* Cross-page View Transitions: a quick, calm crossfade (no slide). */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.26s;
+	animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	/* Fallback so motion is curbed even if the JS preference never applies. */
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+/* Keyboard skip link: off-screen until focused, then pinned top-left. */
+.skip-link {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 1000;
+	margin: 0.5rem;
+	padding: 0.6rem 1rem;
+	border-radius: 8px;
+	background: var(--ink);
+	color: var(--bg);
+	font: 500 0.9rem/1 var(--font-body);
+	text-decoration: none;
+	transform: translateY(-150%);
+	transition: transform 0.15s ease;
+}
+.skip-link:focus-visible,
+.skip-link:focus {
+	transform: translateY(0);
+	outline: 2px solid var(--accent, currentColor);
+	outline-offset: 2px;
+}
+
+/* Visible keyboard focus for every interactive control (mouse hover unaffected). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+
+/* Honour a request for higher contrast: stronger lines and less-muted text. */
+@media (prefers-contrast: more) {
+	:root {
+		--line: #39405a;
+		--line-2: #4a5270;
+		--muted: #aab2c2;
+	}
+	[data-theme="light"] {
+		--line: #b3ad9c;
+		--line-2: #968f7d;
+		--muted: #4a4f5a;
+	}
+}
+
+body {
+	font-family: var(--font-body);
+	font-size: var(--fs-base);
+	line-height: 1.55;
+	background: var(--bg);
+	color: var(--ink);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	overflow-x: clip;
+	transition:
+		background var(--t-med) var(--ease),
+		color var(--t-med) var(--ease);
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+img,
+svg {
+	display: block;
+	max-width: 100%;
+}
+img {
+	height: auto;
+}
+::selection {
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+
+.bg-grid {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	background-image:
+		linear-gradient(to right, var(--grid) 1px, transparent 1px),
+		linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+	background-size: 56px 56px;
+	mask-image: radial-gradient(ellipse 90% 65% at 50% 35%, #000 50%, transparent 100%);
+	z-index: 0;
+}
+
+.app {
+	position: relative;
+	z-index: 1;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+
+main {
+	flex: 1;
+	padding: 0 var(--page-x);
+	max-width: var(--max-w);
+	width: 100%;
+	margin: 0 auto;
+}
+
+.display {
+	font-family: var(--font-display);
+	font-weight: var(--font-display-weight, 500);
+	letter-spacing: -0.02em;
+	line-height: 1.02;
+}
+.mono {
+	font-family: var(--font-mono);
+}
+/* Prefer literal operators (-> and !=) everywhere over JetBrains Mono ligatures. */
+code,
+pre,
+kbd,
+samp {
+	font-variant-ligatures: none;
+}
+h1,
+h2,
+h3,
+h4 {
+	font-family: var(--font-display);
+	font-weight: var(--font-display-weight, 500);
+	margin: 0;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+}
+h1 {
+	font-size: clamp(2.5rem, 7vw, var(--fs-4xl));
+}
+h2 {
+	font-size: clamp(1.875rem, 4.5vw, var(--fs-3xl));
+}
+h3 {
+	font-size: var(--fs-xl);
+}
+h4 {
+	font-size: var(--fs-lg);
+}
+p {
+	margin: 0;
+}
+
+.lede {
+	font-family: var(--font-body);
+	font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+	line-height: 1.5;
+	color: var(--ink-2);
+	max-width: 56ch;
+}
+
+@keyframes pulse {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
+	50% {
+		transform: scale(1.4);
+		opacity: 0.55;
+	}
+}
+
+.section {
+	padding: clamp(var(--sp-7), 8vw, var(--sp-10)) 0;
+	position: relative;
+}
+.section + .section {
+	border-top: 1px solid var(--line);
+}
+.section.flush-top {
+	padding-top: 0;
+}
+
+@keyframes pulse {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent), transparent 40%);
+	}
+	70% {
+		box-shadow: 0 0 0 10px color-mix(in oklab, var(--accent), transparent 100%);
+	}
+	100% {
+		box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent), transparent 100%);
+	}
+}
+
+.bento {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+	/* Rows are a fixed track so a card can span two of them and land on the same
+	   grid as its neighbours. Dense backfills the gaps a spanning card leaves.
+   The track is half a card, so a span can be tuned in half steps. A card of n
+	   tracks is n * 190 + (n - 1) * 16 tall:
+	     span 2 = 396px, the regular card
+	     span 3 = 602px, the feature card
+	   Both are a budget, not a guess. A regular card spends 274px on the cover,
+	   title, tags, gaps and padding, a feature card 494px on the same with its
+	   larger cover, and what is left is the summary. The summary fades out over
+	   its last 28px, so leave at least 110px of it or the text reads as clipped. */
+	grid-auto-rows: 190px;
+	grid-auto-flow: dense;
+	gap: var(--sp-4);
+}
+
+.bento-item {
+	position: relative;
+	height: 100%;
+	min-height: 0;
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	overflow: hidden;
+	background: var(--bg-elev);
+	/* Slightly tighter at the foot than the sides: the tag chips carry their own
+	   padding, so equal insets leave them looking like they float. */
+	padding: 20px 20px 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 14px;
+	cursor: pointer;
+	transition:
+		border-color var(--t-med) var(--ease-out),
+		background var(--t-med) var(--ease-out),
+		box-shadow var(--t-med) var(--ease-out);
+}
+.bento-item:hover {
+	border-color: var(--ink);
+	background: color-mix(in oklab, var(--bg-elev), var(--ink) 3%);
+	box-shadow: 0 14px 36px color-mix(in oklab, var(--ink), transparent 92%);
+}
+.bento-item > .bento-copy,
+.bento-item > .tags {
+	transition: transform var(--t-med) var(--ease-out);
+	will-change: transform;
+}
+.card-link {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+@supports selector(:has(*)) {
+	.card-link:focus-visible {
+		outline: none;
+	}
+}
+.bento-item:has(> .card-link:focus-visible),
+.svc:has(> .card-link:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 4px;
+}
+.bento-item:hover > .bento-copy,
+.bento-item:hover > .tags,
+.bento-item:has(> .card-link:focus-visible) > .bento-copy,
+.bento-item:has(> .card-link:focus-visible) > .tags {
+	transform: translateY(-3px);
+}
+.bento-item > .bento-copy {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.bento-item .meta {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	color: var(--muted);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	flex: none;
+	white-space: nowrap;
+	overflow: hidden;
+	position: relative;
+}
+
+.bento-item .meta-track {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	will-change: transform;
+}
+.bento-item[data-marquee-hover="true"] .meta[data-marquee="true"] .meta-track {
+	animation: meta-marquee var(--marquee-duration, 6s) linear infinite alternate;
+	animation-delay: 250ms;
+}
+@keyframes meta-marquee {
+	from {
+		transform: translateX(0);
+	}
+	to {
+		transform: translateX(var(--marquee-distance, 0));
+	}
+}
+.motion-off .bento-item .meta-track {
+	animation: none !important;
+}
+.bento-item :is(h2, h3) {
+	font-size: var(--fs-lg);
+	margin-top: 8px;
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+	flex: none;
+
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.bento-item .summary {
+	margin-top: 8px;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+	position: relative;
+
+	/* The fade only has to signal "there is more", so keep it short: a long one
+	   ends the readable text well above the tags and leaves the card looking
+	   half empty. */
+	mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+	-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+.bento-item .summary .marquee-track-y {
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--muted);
+	line-height: 1.55;
+	will-change: transform;
+}
+.bento-item[data-marquee-hover="true"] .summary[data-marquee="true"] .marquee-track-y {
+	animation: summary-marquee-y var(--marquee-duration, 9s) linear infinite alternate;
+	animation-delay: 220ms;
+}
+.bento-item[data-marquee-hover="true"] .summary[data-marquee="true"] {
+	mask-image: none;
+	-webkit-mask-image: none;
+}
+@keyframes summary-marquee-y {
+	from {
+		transform: translateY(0);
+	}
+	to {
+		transform: translateY(var(--marquee-distance, 0));
+	}
+}
+.motion-off .bento-item .summary .marquee-track-y {
+	animation: none !important;
+}
+.bento-item .tags {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	flex: none;
+	z-index: 2;
+	pointer-events: none;
+	/* Pulls the row down into part of the card's own flex gap, so the summary
+	   above it keeps more of the height. */
+	margin-top: -2px;
+}
+
+/* Every card is two half-tracks unless it is a feature. */
+.bento-item {
+	grid-column: span 1;
+	grid-row: span 2;
+}
+/* A feature card is wider and one half-track taller, with a cover to match.
+   Which projects get it is a content decision (`feature: true` in frontmatter),
+   not a grid position: the order changes as work is published, and keying this
+   to nth-child hands the big slot to whichever project happens to land there. */
+.bento .is-feature {
+	grid-column: span 2;
+	grid-row: span 3;
+}
+.bento .is-feature .bento-cover {
+	height: 340px;
+}
+/* Never span wider than the grid itself once it drops to one or two columns. */
+@media (max-width: 900px) {
+	.bento .is-feature {
+		grid-column: span 2;
+		grid-row: span 2;
+	}
+	.bento .is-feature .bento-cover {
+		height: 200px;
+	}
+}
+@media (max-width: 620px) {
+	/* One column: every card the same shape, so the feature cover does not end up
+	   nearly square in a narrow card. */
+	.bento .is-feature {
+		grid-column: span 1;
+		grid-row: span 2;
+	}
+	.bento .is-feature .bento-cover {
+		height: 120px;
+	}
+}
+
+.bf-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	padding: var(--sp-7) 0;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: 13px;
+}
+
+.blog-index .section {
+	padding-top: var(--sp-7);
+}
+.blog-index .index-section {
+	padding-top: var(--sp-6);
+}
+.blog-index .index-head {
+	margin-bottom: var(--sp-5);
+	justify-content: space-between;
+}
+
+.prose {
+	max-width: min(100%, 918px);
+	margin: 0 auto;
+	font-family: var(--font-body);
+	font-size: calc(var(--fs-md) * 1.04);
+	line-height: 1.8;
+	color: var(--ink-2);
+	/* As a flex/grid item (e.g. the case-study grid), allow shrinking so wide
+	   images/code can't force the column past the viewport. */
+	min-width: 0;
+}
+
+.prose > p,
+.prose > h1,
+.prose > h2,
+.prose > h3,
+.prose > h4,
+.prose > h5,
+.prose > h6,
+.prose > ul,
+.prose > ol,
+.prose > blockquote,
+.prose > pre,
+.prose > .code-block,
+.prose > figure,
+.prose > table {
+	width: 100%;
+	max-width: 100%;
+	margin-left: 0;
+	margin-right: 0;
+}
+.prose p + p {
+	margin-top: 1.2em;
+}
+
+.prose h1 {
+	margin: 2em 0 0.5em;
+	color: var(--accent);
+	font-family: var(--font-display);
+	font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+	font-weight: 700;
+	letter-spacing: -0.025em;
+	line-height: 1.15;
+}
+.prose h1:first-child,
+.prose > h2:first-child,
+.prose > h3:first-child,
+.prose > h4:first-child,
+.prose > p:first-child {
+	margin-top: 0;
+}
+.prose h2 {
+	margin: 1.8em 0 0.5em;
+	color: var(--accent);
+	font-family: var(--font-display);
+	font-size: clamp(1.45rem, 2.4vw, 1.95rem);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.2;
+	padding-bottom: 0.25em;
+	border-bottom: 1px dashed color-mix(in oklab, var(--accent), transparent 65%);
+}
+.prose h3 {
+	margin: 1.5em 0 0.4em;
+	color: var(--ink);
+	font-size: clamp(1.15rem, 1.8vw, 1.35rem);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+}
+.prose h4 {
+	margin: 1.3em 0 0.3em;
+	color: var(--ink-2);
+	font-size: 1.1rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+.prose blockquote {
+	border-left: 2px solid var(--accent);
+	padding: 4px 0 4px 18px;
+	margin: 1.4em 0;
+	font-family: var(--font-display);
+	font-size: var(--fs-lg);
+	color: var(--ink);
+	letter-spacing: -0.01em;
+	line-height: 1.35;
+}
+.prose code {
+	font-family: var(--font-mono);
+	/* Show operators literally (-> and !=) instead of JetBrains Mono ligatures. */
+	font-variant-ligatures: none;
+	/* Subtle accent tint so the chip stays visible on the dark background, with
+	   minimal padding so the box hugs the text. */
+	background: color-mix(in oklab, var(--accent) 12%, var(--bg-elev));
+	border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line));
+	color: var(--ink);
+	padding: 0.02em 0.18em;
+	border-radius: 4px;
+	font-size: 0.88em;
+}
+/* Inline code inside a link should read as part of the link, not a boxed chip. */
+.prose a code {
+	background: transparent;
+	border-color: transparent;
+	padding: 0;
+	color: inherit;
+}
+.prose pre {
+	position: relative;
+	font-family: var(--font-mono);
+	/* Show operators literally (-> and !=) instead of JetBrains Mono ligatures. */
+	font-variant-ligatures: none;
+	font-size: 13px;
+	line-height: 1.6;
+	background: var(--bg-elev);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	padding: 16px 0;
+	overflow-x: auto;
+	margin: 1.8em 0;
+	color: var(--ink);
+}
+.prose pre code {
+	display: block;
+	background: transparent;
+	border: 0;
+	padding: 0;
+	font-size: inherit;
+	border-radius: 0;
+	color: inherit;
+
+	width: max-content;
+	min-width: 100%;
+}
+
+.prose pre code .ln {
+	display: block;
+	position: relative;
+	padding-left: 4.4em;
+	padding-right: 18px;
+	white-space: pre;
+	min-height: 1lh;
+}
+.prose pre code .ln::before {
+	content: attr(data-line);
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 3.4em;
+	padding-right: 10px;
+	text-align: right;
+	color: color-mix(in oklch, var(--muted) 60%, transparent);
+	font-variant-numeric: tabular-nums;
+	user-select: none;
+	border-right: 1px solid var(--line);
+	font-size: 11.5px;
+	line-height: inherit;
+}
+/* Build-time language label (no-JS fallback). Once proseEnhance wraps the block
+   in .code-block, the label lives in the .copy-code control instead (below), so
+   this scrolling pseudo-element is suppressed. */
+.prose pre.has-lang::after {
+	content: attr(data-lang);
+	position: absolute;
+	top: 8px;
+	right: 12px;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	padding: 2px 6px;
+	pointer-events: none;
+}
+.code-block pre.has-lang::after {
+	display: none;
+}
+
+/**
+ * .code-block wraps the <pre> (which scrolls) in a non-scrolling container so the
+ * control stays pinned to the visible top-right corner while you scroll the code
+ * horizontally or vertically. The control shows the language by default and swaps
+ * to a copy icon on hover (same copy behavior).
+ */
+.code-block {
+	position: relative;
+}
+.code-block .copy-code {
+	position: absolute;
+	top: 8px;
+	right: 12px;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	height: 24px;
+	padding: 0 7px;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	cursor: pointer;
+	transition:
+		color 0.15s ease,
+		border-color 0.15s ease;
+}
+.code-block .copy-code .cc-icon {
+	display: inline-flex;
+	align-items: center;
+}
+/* When a language label is present, show it by default and hide the icon... */
+.code-block .copy-code.cc-has-lang .cc-icon {
+	display: none;
+}
+/* ...then swap to the copy icon on hover/focus of the block (or after copying). */
+.code-block:hover .copy-code.cc-has-lang .cc-lang,
+.code-block:focus-within .copy-code.cc-has-lang .cc-lang,
+.copy-code.cc-has-lang.is-done .cc-lang {
+	display: none;
+}
+.code-block:hover .copy-code.cc-has-lang .cc-icon,
+.code-block:focus-within .copy-code.cc-has-lang .cc-icon,
+.copy-code.cc-has-lang.is-done .cc-icon {
+	display: inline-flex;
+}
+.code-block .copy-code:hover,
+.code-block .copy-code.is-done {
+	color: var(--accent);
+	border-color: var(--accent);
+}
+/* Touch devices have no hover to reveal the icon, so show the language AND the
+   copy icon together (the whole pill is tappable to copy). */
+@media (hover: none) {
+	.code-block .copy-code {
+		gap: 6px;
+	}
+	.code-block .copy-code.cc-has-lang .cc-icon {
+		display: inline-flex;
+	}
+}
+
+/**
+ * In-page search hits (deep link from the command palette) drawn via the CSS
+ * Custom Highlight API. No DOM nodes are inserted, so animated or Svelte-managed
+ * components are never disturbed. Uses the site accent.
+ */
+::highlight(search-hit) {
+	background-color: color-mix(in oklab, var(--accent) 32%, transparent);
+	color: var(--ink);
+}
+
+/* Hover-reveal "#" deep-link anchor appended to headings by proseEnhance. */
+.prose h2 .heading-anchor,
+.prose h3 .heading-anchor {
+	margin-left: 0.4em;
+	font-weight: 400;
+	color: var(--muted);
+	text-decoration: none;
+	opacity: 0;
+	transition:
+		opacity 0.15s ease,
+		color 0.15s ease;
+}
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.prose h2 .heading-anchor:focus,
+.prose h3 .heading-anchor:focus {
+	opacity: 0.65;
+}
+.prose h2 .heading-anchor:hover,
+.prose h3 .heading-anchor:hover {
+	opacity: 1;
+	color: var(--accent);
+}
+
+.prose pre code .hljs-keyword,
+.prose pre code .hljs-built_in,
+.prose pre code .hljs-selector-tag,
+.prose pre code .hljs-section,
+.prose pre code .hljs-doctag {
+	color: var(--accent);
+	font-weight: 600;
+}
+.prose pre code .hljs-string,
+.prose pre code .hljs-symbol,
+.prose pre code .hljs-bullet,
+.prose pre code .hljs-regexp,
+.prose pre code .hljs-attr,
+.prose pre code .hljs-literal {
+	color: oklch(72% 0.14 145);
+}
+.prose pre code .hljs-number,
+.prose pre code .hljs-quote,
+.prose pre code .hljs-meta {
+	color: oklch(72% 0.13 75);
+}
+.prose pre code .hljs-title,
+.prose pre code .hljs-title.function_,
+.prose pre code .hljs-name,
+.prose pre code .hljs-selector-id,
+.prose pre code .hljs-selector-class {
+	color: oklch(72% 0.16 250);
+}
+.prose pre code .hljs-type,
+.prose pre code .hljs-class .hljs-title,
+.prose pre code .hljs-variable.language_,
+.prose pre code .hljs-template-tag,
+.prose pre code .hljs-template-variable {
+	color: oklch(74% 0.14 305);
+}
+.prose pre code .hljs-comment,
+.prose pre code .hljs-formula {
+	color: var(--muted);
+	font-style: italic;
+}
+.prose pre code .hljs-deletion {
+	color: oklch(60% 0.18 25);
+}
+.prose pre code .hljs-addition {
+	color: oklch(70% 0.16 145);
+}
+.prose pre code .hljs-emphasis {
+	font-style: italic;
+}
+.prose pre code .hljs-strong {
+	font-weight: 700;
+}
+
+.prose a {
+	color: var(--accent);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	text-decoration-color: color-mix(in oklab, var(--accent), transparent 55%);
+	transition:
+		text-decoration-color var(--t-fast) var(--ease),
+		color var(--t-fast) var(--ease);
+}
+.prose a:hover {
+	color: var(--accent);
+	text-decoration-color: var(--accent);
+}
+.prose strong,
+.prose b {
+	color: var(--ink);
+	font-weight: 700;
+}
+.prose em,
+.prose i {
+	font-style: italic;
+	color: var(--ink);
+}
+.prose del,
+.prose s {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklab, var(--ink-2), transparent 40%);
+	color: var(--muted);
+}
+.prose mark {
+	background: color-mix(in oklab, var(--accent), transparent 75%);
+	color: var(--ink);
+	padding: 0 4px;
+	border-radius: 3px;
+}
+.prose kbd {
+	font-family: var(--font-mono);
+	font-size: 0.85em;
+	background: var(--bg-elev);
+	border: 1px solid var(--line-2);
+	border-bottom-width: 2px;
+	border-radius: 4px;
+	padding: 1px 6px;
+	color: var(--ink);
+}
+.prose abbr[title] {
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+	cursor: help;
+}
+.prose ul {
+	padding-left: 1.2em;
+}
+.prose ul li::marker {
+	color: var(--accent);
+}
+
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 1.8em auto;
+	font-size: 13px;
+	font-family: var(--font-mono);
+	background: var(--bg-elev);
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	overflow: hidden;
+	table-layout: auto;
+}
+.prose table thead th {
+	text-align: left;
+	font-weight: 600;
+	color: var(--ink);
+	background: var(--bg-elev);
+	border-bottom: 2px solid var(--accent);
+	padding: 10px 14px;
+	letter-spacing: 0.02em;
+}
+.prose table tbody td,
+.prose table thead th {
+	overflow-wrap: anywhere;
+}
+.prose table tbody td {
+	padding: 8px 14px;
+	border-bottom: 1px solid var(--line);
+	color: var(--ink-2);
+	vertical-align: top;
+}
+.prose table tbody tr:hover td {
+	background: color-mix(in oklab, var(--accent), transparent 92%);
+}
+
+.prose img,
+.prose figure img {
+	--img-frame: 1px;
+	display: block;
+	box-sizing: content-box;
+	max-width: calc(100% - 2 * var(--img-frame));
+	height: auto;
+	margin: 1.6em auto;
+	border-radius: var(--r-md);
+	border: var(--img-frame) solid var(--line);
+	background: var(--bg-elev);
+}
+.prose figure {
+	margin: 1.6em 0;
+}
+.prose figure img {
+	margin: 0 auto;
+}
+.prose figcaption {
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--muted);
+	text-align: center;
+	margin-top: 8px;
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+.page-anim {
+	animation: page-in 420ms var(--ease-out);
+}
+@keyframes page-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+/* The overlay covers the page during navigation, so the fade would be hidden. */
+.motion-off .page-anim,
+.is-transitioning .page-anim {
+	animation: none;
+}
+html.is-transitioning {
+	scroll-behavior: auto;
+}
+
+.cursor-dot {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--accent);
+	pointer-events: none;
+	z-index: 200;
+	mix-blend-mode: difference;
+	transform: translate(-50%, -50%);
+	transition:
+		transform 60ms linear,
+		opacity 80ms linear,
+		width 200ms var(--ease),
+		height 200ms var(--ease),
+		background 200ms var(--ease);
+}
+.cursor-dot.is-hover {
+	width: 36px;
+	height: 36px;
+	background: var(--accent-2);
+}
+.cursor-dot.is-hidden {
+	opacity: 0;
+	transition: opacity 80ms linear;
+}
+.motion-off .cursor-dot {
+	display: none;
+}
+/* No real pointer to track on touch / no-hover devices, so never show the dot. */
+@media (hover: none), (pointer: coarse) {
+	.cursor-dot {
+		display: none !important;
+	}
+}
+@media (max-width: 760px) {
+	.cursor-dot {
+		display: none;
+	}
+}
+
+.row {
+	display: flex;
+	gap: var(--sp-3);
+	align-items: center;
+	flex-wrap: wrap;
+}
+.col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-3);
+}
+.muted {
+	color: var(--muted);
+}
+
+.svc {
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	padding: var(--sp-5);
+	background: var(--bg-elev);
+	display: grid;
+	grid-template-columns: 56px 1fr auto;
+	gap: var(--sp-4);
+	align-items: start;
+	position: relative;
+	cursor: pointer;
+	transition:
+		border-color var(--t-med) var(--ease-out),
+		background var(--t-med) var(--ease-out),
+		box-shadow var(--t-med) var(--ease-out);
+}
+.svc:hover {
+	border-color: var(--ink);
+	background: color-mix(in oklab, var(--bg-elev), var(--ink) 3%);
+	box-shadow: 0 12px 32px color-mix(in oklab, var(--ink), transparent 92%);
+}
+.svc > .num,
+.svc > div {
+	transition: transform var(--t-med) var(--ease-out);
+	will-change: transform;
+}
+.svc:hover > .num,
+.svc:hover > div,
+.svc:focus-within > .num,
+.svc:focus-within > div {
+	transform: translateY(-2px);
+}
+.svc .num {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	color: var(--muted);
+	letter-spacing: 0.14em;
+	text-align: center;
+	padding: 4px 8px;
+	border: 1px solid var(--line);
+	border-radius: 99px;
+	align-self: start;
+}
+.svc :is(h2, h3) {
+	font-size: var(--fs-lg);
+}
+.svc p {
+	color: var(--ink-2);
+	margin-top: 6px;
+	font-size: var(--fs-sm);
+}
+.svc .price {
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--accent);
+	align-self: center;
+	text-align: right;
+	white-space: nowrap;
+	will-change: transform;
+	transition:
+		color var(--t-med) var(--ease-out),
+		transform var(--t-med) var(--ease-out),
+		text-shadow var(--t-med) var(--ease-out);
+}
+.svc:hover .price,
+.svc:focus-within .price {
+	color: var(--accent-2);
+	text-shadow: 0 0 12px color-mix(in oklab, var(--accent), transparent 72%);
+	transform: translate(-2px, -2px);
+}
+.svc-grid {
+	display: grid;
+	gap: var(--sp-3);
+}
+
+/* Index cards: the cover sits above the copy and bleeds to the card edges. */
+/* The cover takes a fixed slice off the top and leaves the rest to the copy. A
+   spanning card is taller, so it gets a proportionally larger slice. */
+.bento-item.has-cover {
+	padding-top: 0;
+}
+.bento-cover {
+	position: relative;
+	/* Bleed to the card edges: matches .bento-item's 20px padding exactly. No
+	   bottom margin, because the card's own 14px flex gap already spaces it. */
+	margin: 0 -20px;
+	height: 120px;
+	flex: 0 0 auto;
+	overflow: hidden;
+	border-bottom: 1px solid var(--line);
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 6%);
+}
+/* The wide card gains area from its extra column, not from a taller cover:
+   growing it here would eat the same summary room a single card has. */
+.bento-cover img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: transform var(--t-slow) var(--ease-out);
+}
+.bento-cover.is-contain {
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 10%);
+}
+.bento-cover.is-contain img {
+	object-fit: contain;
+	padding: 10px;
+}
+.bento-cover::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(
+		to top,
+		color-mix(in oklab, var(--bg-elev), transparent 30%),
+		transparent 62%
+	);
+}
+.bento-item:hover .bento-cover img,
+.bento-item:has(> .card-link:focus-visible) .bento-cover img {
+	transform: scale(1.04);
+}
+.motion-off .bento-cover img {
+	transition: none;
+}
+.motion-off .bento-item:hover .bento-cover img,
+.motion-off .bento-item:has(> .card-link:focus-visible) .bento-cover img {
+	transform: none;
+}
+
+.timeline {
+	display: grid;
+	gap: 0;
+	border-top: 1px solid var(--line);
+}
+.timeline .item {
+	display: grid;
+	grid-template-columns: 140px 1fr;
+	padding: var(--sp-5) 0;
+	border-bottom: 1px solid var(--line);
+	gap: var(--sp-4);
+	cursor: default;
+	transition:
+		background var(--t-med) var(--ease-out),
+		padding var(--t-med) var(--ease-out);
+}
+.timeline .item:hover {
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 4%);
+	padding-left: 14px;
+}
+.timeline .time {
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--muted);
+	transition: color var(--t-med) var(--ease-out);
+}
+.timeline .item:hover .time {
+	color: var(--accent);
+}
+.timeline .body :is(h2, h3) {
+	font-size: var(--fs-md);
+	transition: color var(--t-med) var(--ease-out);
+}
+.timeline .item:hover .body :is(h2, h3) {
+	color: var(--accent);
+}
+.timeline .body p {
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	margin-top: 4px;
+	transition: color var(--t-med) var(--ease-out);
+}
+.timeline .item:hover .body p {
+	color: var(--ink);
+}
+
+.uses-grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: var(--sp-5);
+}
+@media (max-width: 780px) {
+	.uses-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.uses-box {
+	border: 1px solid var(--line);
+	border-radius: var(--r-md);
+	padding: var(--sp-5);
+	background: var(--bg-elev);
+	transition:
+		border-color var(--t-med) var(--ease-out),
+		background var(--t-med) var(--ease-out),
+		box-shadow var(--t-med) var(--ease-out);
+}
+.uses-box:hover {
+	border-color: var(--ink);
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 3%);
+	box-shadow: 0 12px 32px color-mix(in oklab, var(--accent), transparent 90%);
+}
+.uses-box > * {
+	transition: transform var(--t-med) var(--ease-out);
+	will-change: transform;
+}
+.uses-box:hover > * {
+	transform: translateY(-2px);
+}
+
+.uses-box[data-hover] {
+	cursor: pointer;
+}
+.uses-box[data-hover]:hover {
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 6%);
+}
+.uses-box[data-hover]:hover > * {
+	transform: translateY(-3px);
+}
+.uses-box h2 {
+	font-size: var(--fs-md);
+	margin-bottom: 10px;
+	transition: color var(--t-med) var(--ease-out);
+}
+.uses-box:hover h2 {
+	color: var(--accent);
+}
+.uses-box ul {
+	padding-left: 1em;
+	margin: 0;
+	font-family: var(--font-mono);
+	font-size: 13px;
+}
+.uses-box li {
+	padding: 3px 0;
+	color: var(--ink-2);
+}
+.uses-box li .k {
+	color: var(--accent);
+}
+.uses-box .plain-list {
+	list-style: none;
+	padding: 0;
+}
+.uses-box .small-note {
+	font-size: 13px;
+	color: var(--ink-2);
+}
+
+.uses-box--link {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+.uses-box--link:hover {
+	background: color-mix(in oklab, var(--bg-elev), var(--accent) 6%);
+}
+.uses-box--link:hover > * {
+	transform: translateY(-3px);
+}
+
+.app {
+	padding-left: 72px;
+}
+
+@media (max-width: 720px) {
+	.app {
+		padding-left: 56px;
+	}
+}
+
+main {
+	position: relative;
+}
+
+@font-face {
+	font-family: "Inter Tight Static";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("/fonts/inter-tight.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Inter Tight Static";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("/fonts/inter-tight-600.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Inter Tight Static";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("/fonts/inter-tight-700.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Inter Tight Static";
+	font-style: normal;
+	font-weight: 800;
+	font-display: swap;
+	src: url("/fonts/inter-tight-800.woff2") format("woff2");
+}
+@font-face {
+	font-family: "JetBrains Mono Static";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("/fonts/jetbrains-mono-600.woff2") format("woff2");
+}
+@font-face {
+	font-family: "JetBrains Mono Static";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("/fonts/jetbrains-mono-700.woff2") format("woff2");
+}
+
+::selection {
+	background: color-mix(in oklab, var(--accent), transparent 70%);
+	color: var(--ink);
+}
+
+@media print {
+	@page {
+		size: A4;
+		margin: 0.35in;
+	}
+	html,
+	body {
+		background: #fff !important;
+		color: #000 !important;
+	}
+	.bg-grid,
+	.cursor-dot {
+		display: none !important;
+	}
+	.app,
+	main {
+		display: block !important;
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+	/* Bulletproof print isolation: show only the page content. This hides every
+	   chrome/overlay element (nav, side rail, footer, palette, tweaks, toasts,
+	   the page-stamp "FRAME" box, the page-transition loader, etc.) without having
+	   to enumerate each one, so nothing can randomly leak into the printout. */
+	.app > :not(main) {
+		display: none !important;
+	}
+	#main-content > :not(.page-anim) {
+		display: none !important;
+	}
+	.page-anim {
+		animation: none !important;
+	}
+	:is(h1, h2, h3, h4):not([data-print-headings="own"] *) {
+		font-family: "JetBrains Mono Static", var(--font-mono) !important;
+	}
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (max-width: 880px) {
+	:root {
+		--fab-edge: 14px;
+	}
+}
+/* On touch the "?" FAB is hidden (keyboard-only), so everything stacked above it
+   drops one slot instead of leaving a gap where "?" would be. */
+@media (hover: none), (pointer: coarse) {
+	:root {
+		--fab-slot-top: calc(var(--fab-edge) + var(--fab-size) + var(--fab-gap));
+		--fab-slot-panel: calc(var(--fab-edge) + var(--fab-size) + var(--fab-gap));
+	}
+	/* Same specificity as the rule near the top of the file, so this one wins by
+	   coming later; a plain :root here would lose to it and leave the gap back. */
+	:root.has-totop {
+		--fab-slot-panel: calc(var(--fab-edge) + 2 * (var(--fab-size) + var(--fab-gap)));
+	}
+}
+
+@media (max-width: 720px) {
+	.app {
+		padding-left: 0 !important;
+	}
+
+	:root {
+		--page-x: 16px;
+	}
+	main {
+		padding: 0 var(--page-x);
+	}
+
+	.bento {
+		grid-template-columns: 1fr !important;
+	}
+	.bento-item {
+		height: auto !important;
+		min-height: 360px;
+	}
+
+	.svc-grid {
+		grid-template-columns: 1fr !important;
+	}
+	.svc {
+		grid-template-columns: 32px 1fr !important;
+		grid-template-rows: auto auto !important;
+		padding: 18px !important;
+		align-items: start !important;
+	}
+	.svc .num {
+		grid-column: 1;
+		grid-row: 1;
+	}
+	.svc > div {
+		grid-column: 2;
+		grid-row: 1;
+		text-align: left;
+	}
+	.svc .price {
+		grid-column: 2;
+		grid-row: 2;
+		margin-top: 6px;
+		text-align: left;
+		justify-self: start;
+	}
+	.uses-grid {
+		grid-template-columns: 1fr !important;
+	}
+
+	.bento-cover {
+		height: 132px;
+	}
+
+	.prose {
+		font-size: var(--fs-md);
+	}
+	.prose pre {
+		font-size: 12px;
+	}
+	.prose pre code .ln {
+		padding-left: 3.2em;
+	}
+	.prose pre code .ln::before {
+		width: 2.4em;
+	}
+	.prose h1 {
+		font-size: clamp(1.5rem, 7vw, 2rem) !important;
+	}
+	.prose h2 {
+		font-size: clamp(1.25rem, 5.5vw, 1.6rem) !important;
+	}
+
+	.cursor-dot {
+		display: none !important;
+	}
+	:root {
+		--fab-edge: 12px;
+	}
+
+	.lede {
+		margin-left: auto !important;
+		margin-right: auto !important;
+	}
+	section.section > h1,
+	section.section > h2,
+	section.section > p {
+		text-align: center;
+		margin-left: auto;
+		margin-right: auto;
+	}
+
+	.uses-box,
+	.uses-box--link {
+		text-align: center;
+	}
+	.uses-box h2 {
+		text-align: center;
+	}
+	.uses-box .row {
+		justify-content: center;
+		flex-wrap: wrap;
+	}
+	.uses-box ul {
+		text-align: center;
+		padding-left: 0 !important;
+		margin-left: auto;
+		margin-right: auto;
+	}
+	.uses-box li {
+		text-align: center;
+	}
+
+	.bento-item .tags {
+		justify-content: flex-start;
+	}
+}
+
+@media (max-width: 420px) {
+	:root {
+		--page-x: 12px;
+	}
+}
+
+/* Related posts / case studies grid. */
+.related-h {
+	font-family: var(--font-display);
+	font-size: var(--fs-lg);
+	letter-spacing: -0.02em;
+	margin: 0 0 var(--sp-4);
+}
+.related-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: var(--sp-4);
+}
+.uses-box .rel-date {
+	font-size: 11px;
+	margin-bottom: 4px;
+}
+.uses-box .rel-title {
+	font-family: var(--font-display);
+	letter-spacing: -0.02em;
+}
+
+html,
+body {
+	overflow-x: hidden;
+	max-width: 100%;
+}
+
+@media (max-width: 720px) {
+	.prose,
+	.lede,
+	.meta {
+		overflow-wrap: anywhere;
+		word-break: break-word;
+	}
+	.prose a {
+		overflow-wrap: anywhere;
+	}
+	/* Hard guarantee: no media or block inside an article can exceed the screen
+	   in small view. Images scale to the content width; wide code/tables scroll
+	   inside their own box rather than pushing the page sideways. */
+	.prose svg,
+	.prose video,
+	.prose iframe,
+	.prose figure,
+	.prose table,
+	.prose pre {
+		max-width: 100%;
+	}
+	.prose img,
+	.prose video {
+		height: auto;
+	}
+	.prose pre,
+	.prose table {
+		overflow-x: auto;
+	}
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 4px;
+}
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Touch devices keep the :hover state "stuck" after a tap, which freezes any
+   hover-driven transform mid-state, e.g. a theme/lang/gear icon left slightly
+   rotated. data-hover is the project-wide marker for elements with hover
+   effects, so cancel their hover transforms wherever there's no real hover.
+   (State transforms set via classes, like .is-open, are preserved below.)
+--------------------------------------------------------------------------- */
+@media (hover: none) {
+	[data-hover]:hover {
+		transform: none;
+	}
+}
